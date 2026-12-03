@@ -184,9 +184,24 @@
   .lock-card .btn { min-height: 44px; }
   .lock-err { color: var(--critical); font-size: 13px; min-height: 18px; margin: 0; }
 
+  /* Onglets Pro / Perso */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: -6px 0 18px; }
+  .tabs button { border: 0; background: none; padding: 8px 16px; font: inherit; font-weight: 600; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+
+  /* Perso */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin-top: 12px; }
+  h3 { font-size: 13px; margin: 0; }
+  .kpi .val small { font-size: 13px; font-weight: 400; color: var(--text-2); }
+  .good { color: var(--good-text); font-weight: 600; }
+  .bad { color: var(--critical); font-weight: 600; }
+  .act-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .time-tiles.three { grid-template-columns: repeat(3, 1fr); }
+  .act-row .h { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
+
   @media (max-width: 900px) {
     .kpis, .time-tiles { grid-template-columns: repeat(2, 1fr); }
-    .two, .hero { grid-template-columns: 1fr; }
+    .two, .hero, .grid2 { grid-template-columns: 1fr; }
     .settings-grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 640px) {
@@ -258,6 +273,49 @@
       <button class="btn" id="btn-logout">Se déconnecter</button>
     </div>
   </header>
+
+  <nav class="tabs" role="tablist">
+    <button id="tab-pro" class="on" role="tab">💼 Pro</button>
+    <button id="tab-perso" role="tab">🌿 Perso</button>
+  </nav>
+
+  <!-- ================= PERSO ================= -->
+  <div id="view-perso" hidden>
+    <p class="sub" id="g-sync" style="margin:0 0 10px"></p>
+    <section class="kpis" id="g-tiles"></section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>📈 Tendances</h2>
+          <div class="sub">Une barre ou un point par jour (données Garmin). Survole pour le détail.</div>
+        </div>
+        <div class="seg" role="tablist" id="g-days">
+          <button data-days="14" role="tab">14 j</button>
+          <button data-days="30" class="on" role="tab">30 j</button>
+          <button data-days="90" role="tab">90 j</button>
+        </div>
+      </div>
+      <div class="grid2" id="g-charts"></div>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <h2>⚖️ Pro et récup, semaine par semaine</h2>
+        <div class="sub">Pour voir si les grosses semaines de travail pèsent sur ton sommeil et ta VFC.</div>
+        <section class="time-tiles three" id="g-pro-tiles"></section>
+        <div class="table-scroll"><table id="g-weeks"></table></div>
+      </section>
+      <section class="card">
+        <h2>🏅 Séances de sport</h2>
+        <div class="sub" id="g-acts-sub"></div>
+        <div id="g-acts" style="margin-top:6px"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= PRO ================= -->
+  <div id="view-pro">
 
   <!-- Objectif -->
   <section class="card hero">
@@ -390,6 +448,7 @@
       <p class="sub">Les données sont enregistrées dans ton espace Supabase et synchronisées sur tous tes appareils. L'export te donne une copie de sauvegarde (non chiffrée, à garder en lieu sûr).</p>
     </details>
   </section>
+  </div><!-- /view-pro -->
 </div>
 
 <!-- Formulaire dossier -->
@@ -451,7 +510,8 @@ const fmtH = (h) => { const m = Math.round((h || 0) * 60); return m < 60 ? m + '
 const CFG = window.D2F_CONFIG || {};
 const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
 let user = null;
-let state = { settings: { ...DEFAULT_SETTINGS }, dossiers: [], sessions: [] };
+let state = { settings: { ...DEFAULT_SETTINGS }, dossiers: [], sessions: [], garmin: [], acts: [], garminErr: '' };
+let gDays = 30;
 let editingId = null;
 let timePeriod = 'week';
 
@@ -467,16 +527,23 @@ async function run(promise, okMsg = 'synchronisé') {
 async function loadAll() {
   setSync('chargement...');
   const since = new Date(); since.setMonth(since.getMonth() - 13);
-  const [d, s, t] = await Promise.all([
+  const gSince = new Date(); gSince.setDate(gSince.getDate() - 100);
+  const [d, s, t, g, a] = await Promise.all([
     sb.from('dossiers').select('*').order('created_at'),
     sb.from('settings').select('data').maybeSingle(),
     sb.from('time_sessions').select('id,started_at,ended_at,active_seconds,research_seconds,category,project,dossier_id,source').gte('started_at', since.toISOString()).order('started_at'),
+    sb.from('garmin_daily').select('*').gte('day', ymd(gSince)).order('day'),
+    sb.from('garmin_activities').select('*').gte('day', ymd(gSince)).order('started_at', { ascending: false }),
   ]);
   const err = d.error || s.error || t.error;
   if (err) { setSync('erreur de chargement : ' + err.message, true); return; }
   state.dossiers = d.data;
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
   state.sessions = t.data;
+  // Garmin : une erreur ici ne bloque pas l'onglet Pro
+  state.garmin = g.error ? [] : g.data;
+  state.acts = a.error ? [] : a.data;
+  state.garminErr = (g.error || a.error)?.message || '';
   syncSettingsInputs();
   setSync('synchronisé à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
   render();
@@ -599,6 +666,165 @@ function render() {
   renderNetChart();
   renderPipeline();
   renderRows();
+  renderPerso();
+}
+
+/* ---------- Perso (Garmin) ---------- */
+const ACT_TYPES = { running: 'Course', trail_running: 'Trail', treadmill_running: 'Tapis de course', walking: 'Marche', hiking: 'Randonnée',
+  cycling: 'Vélo', road_biking: 'Vélo route', mountain_biking: 'VTT', indoor_cycling: 'Vélo d\'intérieur', strength_training: 'Renforcement',
+  lap_swimming: 'Natation', open_water_swimming: 'Natation eau libre', swimming: 'Natation', yoga: 'Yoga', hiit: 'HIIT',
+  indoor_cardio: 'Cardio', fitness_equipment: 'Fitness', breathwork: 'Respiration', other: 'Autre' };
+const ACT_EMO = { running: '🏃', trail_running: '⛰️', treadmill_running: '🏃', walking: '🚶', hiking: '🥾', cycling: '🚴', road_biking: '🚴', mountain_biking: '🚵', indoor_cycling: '🚴',
+  strength_training: '🏋️', lap_swimming: '🏊', open_water_swimming: '🌊', swimming: '🏊', yoga: '🧘', hiit: '🔥', indoor_cardio: '💪', fitness_equipment: '💪', breathwork: '🌬️' };
+const actEmo = (k) => ACT_EMO[k] || '🏅';
+const actType = (k) => ACT_TYPES[k] || (k ? k.replace(/_/g, ' ') : 'Activité');
+const TRAIN_STATUS = { PRODUCTIVE: 'Productif', MAINTAINING: 'Maintien', RECOVERY: 'Récupération', DETRAINING: 'Désentraînement',
+  UNPRODUCTIVE: 'Improductif', OVERREACHING: 'Surmenage', PEAKING: 'Pic de forme', STRAINED: 'Sous tension', NO_STATUS: 'Pas de statut' };
+const HRV_STATUS = { BALANCED: 'équilibrée', UNBALANCED: 'déséquilibrée', LOW: 'basse', POOR: 'faible' };
+const avg = (arr) => { const v = arr.filter(x => x != null && isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const int = (n) => n == null ? '-' : Math.round(n).toLocaleString('fr-FR');
+const fmtDay = (d) => new Date(d + 'T00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayKeyOf = (r) => weekKey(new Date(r.day + 'T00:00'));
+const lastWith = (key) => [...state.garmin].reverse().find(r => r[key] != null);
+function lastDays(n) {
+  const by = Object.fromEntries(state.garmin.map(r => [r.day, r]));
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = ymd(d); out.push(by[k] || { day: k }); }
+  return out;
+}
+const tile = (label, val, hint) => `<div class="kpi"><div class="label">${label}</div><div class="val">${val}</div><div class="hint">${hint || ''}</div></div>`;
+
+function renderPerso() {
+  const G = state.garmin;
+  if (!G.length) {
+    $('g-sync').innerHTML = state.garminErr ? '<span class="bad">Erreur Garmin : ' + esc(state.garminErr) + '</span>'
+      : 'Aucune donnée Garmin pour l\'instant. La synchro tourne sur le PC toutes les 3 heures.';
+    ['g-tiles', 'g-charts', 'g-pro-tiles', 'g-weeks', 'g-acts'].forEach(id => $(id).innerHTML = '');
+    return;
+  }
+  const lastSync = G.reduce((m, r) => r.synced_at > m ? r.synced_at : m, '');
+  const ago = (Date.now() - new Date(lastSync)) / 3600000;
+  $('g-sync').innerHTML = 'Garmin synchronisé le ' + new Date(lastSync).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+    (ago > 12 ? ' <span class="bad">(plus de 12 h : le PC est-il allumé ?)</span>' : '');
+
+  const today = todayStr(), wk = lastDays(7);
+  const T = G.find(r => r.day === today) || G[G.length - 1];
+  const sl = lastWith('sleep_seconds'), hv = lastWith('hrv_last_night'), bb = lastWith('bb_wake'), ld = lastWith('load_acute');
+  const acts7 = state.acts.filter(a => a.day && (Date.now() - new Date(a.day + 'T00:00')) / 86400000 < 7);
+  const hvCls = hv?.hrv_status === 'BALANCED' ? 'good' : 'bad';
+  const inRange = ld && ld.load_chronic_min != null && ld.load_acute >= ld.load_chronic_min && ld.load_acute <= ld.load_chronic_max;
+  $('g-tiles').innerHTML = [
+    tile('😴 Sommeil (dernière nuit)', sl ? fmtH(sl.sleep_seconds / 3600) : '-',
+      sl ? (sl.sleep_score != null ? 'score ' + sl.sleep_score + ' · ' : '') + 'profond ' + fmtH((sl.sleep_deep_seconds || 0) / 3600) + ' · moy. 7 j ' + fmtH(avg(wk.map(r => r.sleep_seconds)) / 3600) : ''),
+    tile('💓 VFC (dernière nuit)', hv ? hv.hrv_last_night + ' <small>ms</small>' : '-',
+      hv ? (hv.hrv_status ? `<span class="${hvCls}">${HRV_STATUS[hv.hrv_status] || hv.hrv_status}</span> · ` : '') + (hv.hrv_baseline_low != null ? 'zone normale ' + hv.hrv_baseline_low + ' à ' + hv.hrv_baseline_high : '') : ''),
+    tile('🔋 Body Battery au réveil', bb ? bb.bb_wake : '-', bb && bb.bb_low != null ? 'plus bas de la journée : ' + bb.bb_low : ''),
+    tile('❤️ FC au repos', T.resting_hr != null ? T.resting_hr + ' <small>bpm</small>' : '-', 'moy. 7 j : ' + int(avg(wk.map(r => r.resting_hr)))),
+    tile('👟 Pas aujourd\'hui', int(T.steps), (T.step_goal ? 'objectif ' + int(T.step_goal) + ' · ' : '') + 'moy. 7 j : ' + int(avg(wk.map(r => r.steps)))),
+    tile('🧘 Stress moyen', T.stress_avg != null ? T.stress_avg : '-', 'sur 100 · moy. 7 j : ' + int(avg(wk.map(r => r.stress_avg)))),
+    tile('🏋️ Charge d\'entraînement (7 j)', ld ? int(ld.load_acute) : '-',
+      ld ? (ld.training_status ? TRAIN_STATUS[ld.training_status] || ld.training_status : '') + (ld.load_chronic_min != null ? ` · zone optimale ${int(ld.load_chronic_min)} à ${int(ld.load_chronic_max)}` + (inRange ? '' : ' <span class="bad">(hors zone)</span>') : '') : ''),
+    tile('🏃 Séances (7 derniers jours)', acts7.length, acts7.length ? fmtH(acts7.reduce((a, x) => a + (x.duration_seconds || 0), 0) / 3600) + ' au total' : 'aucune séance'),
+  ].join('');
+
+  // Tendances
+  const rows = lastDays(gDays);
+  const base = lastWith('hrv_baseline_low'), goal = lastWith('step_goal');
+  const charts = [
+    { id: 'sleep', emo: '😴', title: 'Sommeil', sub: 'heures par nuit, ligne à 8 h', key: r => r.sleep_seconds != null ? r.sleep_seconds / 3600 : null, kind: 'bar', fmt: fmtH, axis: v => v + ' h', goal: 8, goalLabel: '8 h',
+      extra: r => (r.sleep_score != null ? `<div class="row"><span>Score</span><span>${r.sleep_score}</span></div>` : '') + (r.sleep_deep_seconds != null ? `<div class="row"><span>Profond</span><span>${fmtH(r.sleep_deep_seconds / 3600)}</span></div>` : '') },
+    { id: 'hrv', emo: '💓', title: 'VFC (variabilité cardiaque)', sub: 'ms, moyenne de la nuit. Bande verte : ta zone normale', key: r => r.hrv_last_night, kind: 'line', fmt: v => Math.round(v) + ' ms', axis: v => v,
+      band: base ? [base.hrv_baseline_low, base.hrv_baseline_high] : null, extra: r => r.hrv_status ? `<div class="row"><span>Statut</span><span>${HRV_STATUS[r.hrv_status] || r.hrv_status}</span></div>` : '' },
+    { id: 'bb', emo: '🔋', title: 'Body Battery au réveil', sub: 'sur 100', key: r => r.bb_wake, kind: 'bar', fmt: v => Math.round(v), axis: v => v, max: 100,
+      extra: r => r.bb_low != null ? `<div class="row"><span>Plus bas</span><span>${r.bb_low}</span></div>` : '' },
+    { id: 'steps', emo: '👟', title: 'Pas', sub: 'par jour' + (goal ? ', ligne : ton objectif' : ''), key: r => r.steps, kind: 'bar', fmt: v => int(v), axis: v => v >= 1000 ? (v / 1000) + ' k' : v,
+      goal: goal?.step_goal, goalLabel: 'objectif' },
+    { id: 'rhr', emo: '❤️', title: 'FC au repos', sub: 'bpm. Une hausse durable signale souvent fatigue ou maladie', key: r => r.resting_hr, kind: 'line', fmt: v => Math.round(v) + ' bpm', axis: v => v },
+    { id: 'stress', emo: '🧘', title: 'Stress moyen', sub: 'sur 100, mesuré par la montre', key: r => r.stress_avg, kind: 'line', fmt: v => Math.round(v), axis: v => v },
+  ];
+  $('g-charts').innerHTML = charts.map(c => `<div><h3>${c.emo} ${c.title}</h3><div class="sub">${c.sub}</div>
+    <div class="chart-wrap" id="gw-${c.id}"><svg id="gc-${c.id}" viewBox="0 0 520 170" width="100%" role="img" aria-label="${c.title}, ${gDays} derniers jours"></svg><div class="tip"></div></div></div>`).join('');
+  charts.forEach(c => miniChart(c, rows));
+
+  // Pro et récup
+  const cur = monthKey(today), m = monthStats(cur);
+  const created = (d) => d.cree || (d.created_at || '').slice(0, 10);
+  const prospectsIn = (k) => state.dossiers.filter(d => created(d) && weekKey(new Date(created(d) + 'T00:00')) === k).length;
+  const weeks = periodKeys('week', 8), curW = weeks[weeks.length - 1], prevW = weeks[weeks.length - 2];
+  $('g-pro-tiles').innerHTML = [
+    tile('💶 CA encaissé ce mois', eur(m.paid), 'net estimé ' + eur(m.netPaid)),
+    tile('🎬 Montage cette semaine', fmtH(timeBy('week', curW).total), 'sem. dernière : ' + fmtH(timeBy('week', prevW).total)),
+    tile('🤝 Nouveaux prospects', prospectsIn(curW), 'cette semaine · sem. dernière : ' + prospectsIn(prevW)),
+  ].join('');
+  $('g-weeks').innerHTML = '<tr><th>Semaine du</th><th class="num">🎬 Montage</th><th class="num">🤝 Prospects</th><th class="num">😴 Sommeil moy.</th><th class="num">💓 VFC moy.</th><th class="num">👟 Pas / jour</th><th class="num">🏃 Séances</th></tr>' +
+    weeks.slice().reverse().map(k => {
+      const gd = G.filter(r => dayKeyOf(r) === k), sleep = avg(gd.map(r => r.sleep_seconds)), hrv = avg(gd.map(r => r.hrv_last_night));
+      const nA = state.acts.filter(a => a.day && weekKey(new Date(a.day + 'T00:00')) === k).length;
+      return `<tr><td>${weekLabel(k)}</td><td class="num">${fmtH(timeBy('week', k).total)}</td><td class="num">${prospectsIn(k)}</td>
+        <td class="num">${sleep != null ? fmtH(sleep / 3600) : '-'}</td><td class="num">${hrv != null ? Math.round(hrv) + ' ms' : '-'}</td>
+        <td class="num">${int(avg(gd.map(r => r.steps)))}</td><td class="num">${nA}</td></tr>`;
+    }).join('');
+
+  // Séances
+  const A = state.acts.slice(0, 12);
+  $('g-acts-sub').textContent = A.length ? 'Les plus récentes (' + state.acts.length + ' sur les 100 derniers jours)' : '';
+  $('g-acts').innerHTML = A.length ? A.map(a => `<div class="act-row">
+      <span><strong>${esc(a.name || actType(a.type))}</strong><br><span class="sub">${a.day ? fmtDay(a.day) : ''}${a.distance_m ? ' · ' + (a.distance_m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' km' : ''}${a.avg_hr ? ' · FC moy. ' + a.avg_hr : ''}${a.training_load != null ? ' · charge ' + int(a.training_load) : ''}</span></span>
+      <span class="tag">${actEmo(a.type)} ${esc(actType(a.type))}</span>
+      <span class="h">${fmtH((a.duration_seconds || 0) / 3600)}${a.calories ? '<br><span class="sub">' + a.calories + ' kcal</span>' : ''}</span>
+    </div>`).join('') : '<p class="sub">Aucune séance sur les 100 derniers jours.</p>';
+}
+
+// Petit graphique d'une série (barres ou ligne), un point par jour
+function miniChart(c, rows) {
+  const svg = $('gc-' + c.id), wrap = $('gw-' + c.id), tip = wrap.querySelector('.tip');
+  const W = 520, H = 170, L = 44, R = 10, T = 14, B = 24;
+  const vals = rows.map(c.key), present = vals.filter(v => v != null);
+  if (!present.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Pas encore de données</text>`; return; }
+  const refs = [c.goal, ...(c.band || [])].filter(v => v != null);
+  let hi = Math.max(...present, ...refs, c.max || 0) * (c.max ? 1 : 1.08);
+  let lo = c.kind === 'line' ? Math.max(0, Math.min(...present, ...refs) * 0.9) : 0;
+  const step = niceStep(Math.max(1, hi - lo) * 4 / 3);
+  lo = Math.floor(lo / step) * step; hi = Math.max(lo + step, Math.ceil(hi / step) * step);
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const n = rows.length, band = (W - L - R) / n, cx = i => L + band * (i + 0.5);
+  let s = '';
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === lo ? 'var(--axis)' : 'var(--grid)'}" stroke-width="1"/>`;
+    s += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${c.axis(Math.round(v * 100) / 100)}</text>`;
+  }
+  if (c.band) s += `<rect x="${L}" width="${W - L - R}" y="${y(c.band[1])}" height="${Math.max(0, y(c.band[0]) - y(c.band[1]))}" fill="var(--good)" opacity="0.14"/>`;
+  if (c.kind === 'bar') {
+    const bw = Math.max(2, Math.min(16, band * 0.62));
+    vals.forEach((v, i) => { if (v != null && v > lo) s += `<path d="${roundedTop(cx(i) - bw / 2, y(v), bw, y(lo) - y(v), 3)}" fill="var(--series-1)"/>`; });
+  } else {
+    let d = '', pen = false;
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; });
+    s += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    vals.forEach((v, i) => { if (v != null) s += `<circle cx="${cx(i)}" cy="${y(v)}" r="${n > 40 ? 1.8 : 2.8}" fill="var(--series-1)"/>`; });
+  }
+  if (c.goal != null) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(c.goal)}" y2="${y(c.goal)}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="5 4" pointer-events="none"/>`;
+    s += `<text x="${W - R}" y="${y(c.goal) - 5}" text-anchor="end" style="fill:var(--text)">${c.goalLabel}</text>`;
+  }
+  const every = Math.ceil(n / 6);
+  rows.forEach((r, i) => {
+    if ((n - 1 - i) % every === 0) s += `<text x="${cx(i)}" y="${H - 7}" text-anchor="middle" style="${i === n - 1 ? 'fill:var(--text);font-weight:600' : ''}">${new Date(r.day + 'T00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" fill="transparent"/>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('.hit').forEach(el => {
+    el.addEventListener('pointermove', ev => {
+      const i = +el.dataset.i, r = rows[i], v = vals[i];
+      tip.innerHTML = `<b>${fmtDay(r.day)}</b><div class="row"><span>${c.title.split(' (')[0]}</span><span>${v == null ? '-' : c.fmt(v)}</span></div>` + (c.extra && v != null ? c.extra(r) : '');
+      const b = wrap.getBoundingClientRect();
+      let left = ev.clientX - b.left + 14;
+      if (left + 190 > b.width) left = ev.clientX - b.left - 200;
+      tip.style.left = left + 'px'; tip.style.top = (ev.clientY - b.top - 10) + 'px'; tip.style.display = 'block';
+      el.setAttribute('fill', 'rgba(127,127,127,0.08)');
+    });
+    el.addEventListener('pointerleave', () => { tip.style.display = 'none'; el.setAttribute('fill', 'transparent'); });
+  });
 }
 
 function renderTime() {
@@ -811,6 +1037,21 @@ $('rows').addEventListener('change', async e => {
 ['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
 $('tp-week').onclick = () => { timePeriod = 'week'; $('tp-week').classList.add('on'); $('tp-month').classList.remove('on'); renderTime(); };
 $('tp-month').onclick = () => { timePeriod = 'month'; $('tp-month').classList.add('on'); $('tp-week').classList.remove('on'); renderTime(); };
+$('g-days').addEventListener('click', e => {
+  const n = +e.target.dataset.days; if (!n) return;
+  gDays = n; $('g-days').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target)); renderPerso();
+});
+
+// Onglets Pro / Perso (le choix est mémorisé sur l'appareil)
+function showTab(t) {
+  localStorage.setItem('d2f-tab', t);
+  $('view-pro').hidden = t !== 'pro'; $('view-perso').hidden = t !== 'perso';
+  $('tab-pro').classList.toggle('on', t === 'pro'); $('tab-perso').classList.toggle('on', t === 'perso');
+  $('btn-add').hidden = t !== 'pro';
+}
+$('tab-pro').onclick = () => showTab('pro');
+$('tab-perso').onclick = () => showTab('perso');
+showTab(localStorage.getItem('d2f-tab') === 'perso' ? 'perso' : 'pro');
 
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd' };
 const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
