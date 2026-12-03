@@ -196,9 +196,44 @@
     #dossiers-table td.empty::before { content: none; }
   }
   @media (display-mode: standalone) { #btn-install { display: none !important; } }
+
+  /* Verrouillage */
+  body.locked .wrap { display: none; }
+  body:not(.locked) .lock { display: none; }
+  .lock { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+  .lock-card { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; text-align: center; }
+  .lock-card img { border-radius: 12px; }
+  .lock-card h1 { font-size: 18px; margin: 10px 0 4px; }
+  .lock-card form { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .lock-card input { font-size: 16px; min-height: 44px; text-align: center; }
+  .lock-card .btn { min-height: 44px; }
+  .lock-card textarea { width: 100%; font: 12px/1.4 ui-monospace, Consolas, monospace; margin: 8px 0; }
+  .lock-err { color: var(--critical); font-size: 13px; min-height: 18px; margin: 0; }
 </style>
 </head>
-<body>
+<body class="locked">
+<div class="lock" id="lock">
+  <div class="lock-card">
+    <img src="icons/icon-192.png" width="56" height="56" alt="">
+    <h1>Dare2Frame · Pilotage</h1>
+    <form id="lock-form" autocomplete="on">
+      <p class="sub" id="lock-msg">Entre ton mot de passe</p>
+      <input type="text" name="username" autocomplete="username" value="dare2frame" hidden>
+      <input type="password" id="pw" autocomplete="current-password" placeholder="Mot de passe" required>
+      <input type="password" id="pw2" autocomplete="new-password" placeholder="Confirme le mot de passe" hidden>
+      <button class="btn primary" id="lock-btn">Déverrouiller</button>
+      <p class="lock-err" id="lock-err" role="alert"></p>
+    </form>
+    <div id="setup-out" hidden>
+      <p class="sub">Mot de passe créé. Envoie la ligne ci-dessous à Claude pour l'activer sur le site. Elle ne contient pas ton mot de passe, seulement une empreinte qui permet de le vérifier.</p>
+      <textarea id="auth-line" rows="5" readonly></textarea>
+      <div class="actions" style="justify-content:center">
+        <button type="button" class="btn" id="copy-auth">Copier</button>
+        <button type="button" class="btn primary" id="go-app">Ouvrir le tableau</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="wrap">
 
   <header>
@@ -209,6 +244,7 @@
     <div class="actions">
       <button class="btn primary" id="btn-add">+ Nouveau dossier</button>
       <button class="btn" id="btn-install" hidden>Installer</button>
+      <button class="btn" id="btn-lock" title="Verrouiller">Verrouiller</button>
       <button class="btn" id="btn-export">Exporter</button>
       <button class="btn" id="btn-import">Importer</button>
       <input type="file" id="file-import" accept="application/json" hidden>
@@ -304,7 +340,7 @@
         <button class="btn" id="btn-demo">Charger des données d'exemple</button>
         <button class="btn danger" id="btn-reset">Tout effacer</button>
       </div>
-      <p class="sub">Les données sont enregistrées dans ce navigateur (localStorage). Pense à exporter régulièrement pour garder une sauvegarde.</p>
+      <p class="sub">Les données sont enregistrées dans ce navigateur, chiffrées avec ton mot de passe. Pense à exporter régulièrement pour garder une sauvegarde : le fichier exporté n'est pas chiffré, garde-le en lieu sûr. Mot de passe oublié = données de l'appareil perdues, seule une sauvegarde permet de les récupérer.</p>
     </details>
   </section>
 </div>
@@ -355,17 +391,61 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
 const monthLabel = (k) => { const [y, m] = k.split('-'); return MONTHS[+m - 1] + ' ' + y.slice(2); };
 const fmtDate = (d) => d ? new Date(d + 'T00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '';
 
-let state = load();
-let editingId = null;
+/* ---------- Mot de passe et chiffrement ----------
+   AUTH : empreinte du mot de passe (PBKDF2-SHA256). Le mot de passe lui-même n'est stocké nulle part.
+   Les données sont chiffrées en AES-GCM avec une clé dérivée du mot de passe.
+   Blocage : 5 échecs = 1 min, puis la durée double à chaque échec (max 60 min). */
+const AUTH = {"salt":"u05RBjdLbdRGCZoNfEibJQ==","verifier":"7/jmd78Y9vvGEqTazTXdmaeSuCl4qKH7fAAAUxT4CFg=","iter":600000};
+const ENC_KEY = 'd2f-pilotage-v1-enc';
+const BAN_KEY = 'd2f-pilotage-ban';
+const LOCAL_AUTH_KEY = 'd2f-pilotage-auth-local';
+const MAX_FAILS = 5, AUTO_LOCK_MIN = 15;
 
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.dossiers)) return { settings: { ...DEFAULT_SETTINGS, ...s.settings }, dossiers: s.dossiers };
-  } catch (e) {}
-  return { settings: { ...DEFAULT_SETTINGS }, dossiers: [] };
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveBits(pw, saltB64, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations: iter }, base, 512);
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+const verifierOf = async (bits) => b64(await crypto.subtle.digest('SHA-256', bits.slice(32)));
+const aesKeyOf = (bits) => crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+
+function activeAuth() {
+  if (AUTH.salt && AUTH.verifier) return AUTH;
+  try { return JSON.parse(localStorage.getItem(LOCAL_AUTH_KEY)); } catch { return null; }
+}
+
+let state = { settings: { ...DEFAULT_SETTINGS }, dossiers: [] };
+let editingId = null;
+let aesKey = null;
+
+async function persist() {
+  if (!aesKey) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, new TextEncoder().encode(JSON.stringify(state)));
+  localStorage.setItem(ENC_KEY, JSON.stringify({ iv: b64(iv), ct: b64(ct) }));
+}
+function save() { render(); persist(); }
+
+async function loadState() {
+  let s = null, migrated = false;
+  const raw = localStorage.getItem(ENC_KEY);
+  if (raw) {
+    try {
+      const blob = JSON.parse(raw);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, aesKey, unb64(blob.ct));
+      s = JSON.parse(new TextDecoder().decode(pt));
+    } catch {
+      alert('Les données de cet appareil ont été chiffrées avec un autre mot de passe et ne peuvent pas être ouvertes. Importe une sauvegarde si tu en as une.');
+    }
+  } else {
+    try { s = JSON.parse(localStorage.getItem(KEY)); migrated = !!s; } catch {}
+  }
+  state = (s && Array.isArray(s.dossiers))
+    ? { settings: { ...DEFAULT_SETTINGS, ...s.settings }, dossiers: s.dossiers }
+    : { settings: { ...DEFAULT_SETTINGS }, dossiers: [] };
+  if (migrated) { await persist(); localStorage.removeItem(KEY); } // anciennes données en clair : chiffrées puis effacées
+}
 
 /* ---------- Calculs ---------- */
 const toEur = (d) => (+d.montant || 0) * (d.devise === 'USD' ? +state.settings.usd : 1);
@@ -607,8 +687,8 @@ $('rows').addEventListener('change', e => {
 ['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
 
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd' };
+const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
 Object.entries(settingsMap).forEach(([id, key]) => {
-  $(id).value = state.settings[key];
   $(id).addEventListener('change', e => {
     state.settings[key] = e.target.type === 'number' ? +e.target.value || 0 : e.target.value;
     save();
@@ -630,7 +710,7 @@ $('file-import').onchange = async e => {
     if (!Array.isArray(data.dossiers)) throw new Error();
     if (!confirm('Remplacer les données actuelles par celles du fichier ?')) return;
     state = { settings: { ...DEFAULT_SETTINGS, ...data.settings }, dossiers: data.dossiers };
-    Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
+    syncSettingsInputs();
     save();
   } catch { alert('Fichier invalide.'); }
   e.target.value = '';
@@ -655,7 +735,94 @@ $('btn-demo').onclick = () => {
   save();
 };
 
-render();
+/* ---------- Écran de verrouillage ---------- */
+const getBan = () => { try { return JSON.parse(localStorage.getItem(BAN_KEY)) || { fails: 0, until: 0 }; } catch { return { fails: 0, until: 0 }; } };
+const setBan = (b) => localStorage.setItem(BAN_KEY, JSON.stringify(b));
+let banTimer = null;
+
+function showBan() {
+  const b = getBan(), left = b.until - Date.now();
+  clearInterval(banTimer);
+  if (left <= 0) { $('lock-btn').disabled = false; $('pw').disabled = false; return false; }
+  $('lock-btn').disabled = true; $('pw').disabled = true;
+  const tick = () => {
+    const s = Math.ceil((b.until - Date.now()) / 1000);
+    if (s <= 0) { clearInterval(banTimer); $('lock-err').textContent = ''; $('lock-btn').disabled = false; $('pw').disabled = false; $('pw').focus(); return; }
+    $('lock-err').textContent = 'Trop d\'essais. Réessaie dans ' + (s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s') + '.';
+  };
+  tick(); banTimer = setInterval(tick, 1000);
+  return true;
+}
+
+async function openApp(bits) {
+  aesKey = await aesKeyOf(bits);
+  await loadState();
+  syncSettingsInputs();
+  document.body.classList.remove('locked');
+  render();
+  armAutoLock();
+}
+
+const lockNow = () => location.reload(); // la clé n'existe qu'en mémoire : recharger = verrouiller
+let idleTimer = null;
+function armAutoLock() {
+  const reset = () => { clearTimeout(idleTimer); idleTimer = setTimeout(lockNow, AUTO_LOCK_MIN * 60000); };
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, reset, { passive: true }));
+  reset();
+}
+$('btn-lock').onclick = lockNow;
+
+$('lock-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('pw').value, auth = activeAuth();
+  $('lock-err').textContent = '';
+  $('lock-btn').disabled = true;
+  try {
+    if (!auth) {
+      // Première mise en place : création du mot de passe
+      if (pw.length < 12) { $('lock-err').textContent = '12 caractères minimum.'; return; }
+      if (pw !== $('pw2').value) { $('lock-err').textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      const bits = await deriveBits(pw, salt, AUTH.iter);
+      const created = { salt, verifier: await verifierOf(bits), iter: AUTH.iter };
+      localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(created));
+      $('auth-line').value = 'const AUTH = ' + JSON.stringify(created) + ';';
+      $('lock-form').hidden = true; $('setup-out').hidden = false;
+      $('go-app').onclick = () => openApp(bits);
+      return;
+    }
+    if (showBan()) return;
+    $('lock-msg').textContent = 'Vérification...';
+    const bits = await deriveBits(pw, auth.salt, auth.iter);
+    if (await verifierOf(bits) === auth.verifier) {
+      setBan({ fails: 0, until: 0 });
+      $('pw').value = '';
+      await openApp(bits);
+    } else {
+      const b = getBan(); b.fails++;
+      if (b.fails >= MAX_FAILS) b.until = Date.now() + Math.min(60, 2 ** (b.fails - MAX_FAILS)) * 60000;
+      setBan(b);
+      $('pw').value = '';
+      if (!showBan()) $('lock-err').textContent = 'Mot de passe incorrect (' + (MAX_FAILS - b.fails) + ' essai' + (MAX_FAILS - b.fails > 1 ? 's' : '') + ' avant blocage).';
+    }
+  } catch (err) {
+    $('lock-err').textContent = 'Erreur : ' + (window.isSecureContext ? err.message : 'cette page doit être ouverte en HTTPS.');
+  } finally {
+    $('lock-msg').textContent = activeAuth() ? 'Entre ton mot de passe' : $('lock-msg').textContent;
+    if (!showBan()) $('lock-btn').disabled = false;
+  }
+});
+$('copy-auth').onclick = () => { $('auth-line').select(); navigator.clipboard?.writeText($('auth-line').value); $('copy-auth').textContent = 'Copié'; };
+
+if (!activeAuth()) {
+  $('lock-msg').textContent = 'Première ouverture : choisis ton mot de passe (12 caractères minimum).';
+  $('pw').autocomplete = 'new-password';
+  $('pw2').hidden = false;
+  $('lock-btn').textContent = 'Créer le mot de passe';
+} else {
+  showBan();
+}
+$('pw').focus();
 
 /* ---------- PWA ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

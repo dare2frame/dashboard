@@ -1,6 +1,6 @@
 // Service worker: met l'app en cache pour qu'elle s'ouvre hors ligne.
 // Incrémente VERSION à chaque mise en ligne pour forcer la mise à jour.
-const VERSION = 'pilotage-v1';
+const VERSION = 'pilotage-v2';
 const ASSETS = [
   './',
   './index.html',
