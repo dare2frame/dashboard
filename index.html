@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#257de0">
+<meta name="description" content="Suivi des dossiers clients et KPI de Dare2Frame">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pilotage">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Dare2Frame · Pilotage</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --accent: #257de0;
+    --series-1: #257de0;
+    --series-1-soft: #84b9f3;
+    --good: #0aac23;
+    --good-text: #006c10;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --chip: #efefef;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255,255,255,0.10);
+      --accent: #338ced;
+      --series-1: #338ced;
+      --series-1-soft: #1757ac;
+      --good-text: #53c556;
+      --chip: #2a2a2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 4px; }
+  .sub { color: var(--text-2); font-size: 13px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit;
+  }
+  .btn:hover { background: var(--chip); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 3px 8px; font-size: 12px; }
+  .btn.danger { color: var(--critical); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+
+  /* Hero objectif */
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: center; }
+  .hero .big { font-size: 40px; font-weight: 650; letter-spacing: -0.5px; }
+  .hero .big small { font-size: 16px; color: var(--text-2); font-weight: 400; }
+  .bar { height: 10px; background: var(--chip); border-radius: 6px; overflow: hidden; margin: 10px 0 6px; }
+  .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: 6px; }
+  .hero-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mini .label { color: var(--text-2); font-size: 12px; }
+  .mini .val { font-size: 20px; font-weight: 600; }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { color: var(--text-2); font-size: 12px; }
+  .kpi .val { font-size: 24px; font-weight: 650; margin: 2px 0; }
+  .kpi .hint { color: var(--text-2); font-size: 12px; }
+
+  .two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .two > .card { margin-bottom: 16px; }
+
+  /* Chart */
+  .chart-wrap { position: relative; }
+  svg text { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin: 6px 0 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    min-width: 170px; display: none; z-index: 5;
+  }
+  .tip b { display: block; margin-bottom: 4px; }
+  .tip .row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  details.data summary { cursor: pointer; color: var(--text-2); font-size: 12px; margin-top: 6px; }
+
+  /* Pipeline */
+  .pipe-row { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; margin: 7px 0; font-size: 13px; }
+  .pipe-row .track { height: 14px; }
+  .pipe-row .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .pipe-row .num { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  /* Table */
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  input, select, textarea {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-2); font-weight: 500; font-size: 12px; padding: 8px 6px; border-bottom: 1px solid var(--grid); }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text-2); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--chip); color: var(--text-2); }
+  .late { color: var(--critical); font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .paid { color: var(--good-text); font-weight: 600; }
+  .empty { text-align: center; padding: 30px 10px; color: var(--text-2); }
+  .table-scroll { overflow-x: auto; }
+
+  /* Dialog */
+  dialog { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); width: min(640px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,0.35); }
+  dialog form { padding: 20px; }
+  .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 14px 0; }
+  .grid-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+  .grid-form .full { grid-column: 1 / -1; }
+  .grid-form label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+  .settings-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+  .settings-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+  details.settings > summary { cursor: pointer; font-weight: 600; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .two, .hero { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Mobile */
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-tap-highlight-color: transparent; }
+  .wrap {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(60px, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 640px) {
+    .wrap { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); padding-top: max(14px, env(safe-area-inset-top)); }
+    h1 { font-size: 19px; }
+    header { align-items: stretch; }
+    header .actions { width: 100%; }
+    header .actions .btn { flex: 1; }
+    .card { padding: 14px; border-radius: 10px; }
+    .hero .big { font-size: 32px; }
+    .kpis { gap: 8px; }
+    .kpi { padding: 12px; }
+    .kpi .val { font-size: 20px; }
+    .btn { min-height: 40px; }
+    .btn.small { min-height: 34px; padding: 4px 10px; }
+    input, select, textarea { font-size: 16px; min-height: 40px; } /* évite le zoom iOS */
+    .toolbar > input[type=search] { flex: 1 1 100%; }
+    .toolbar > select { flex: 1; }
+    .pipe-row { grid-template-columns: 92px 1fr 96px; font-size: 12px; }
+    .chart-wrap { overflow-x: auto; }
+    .chart-wrap svg { min-width: 520px; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .grid-form { grid-template-columns: 1fr; }
+    dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+    dialog form { padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+
+    /* Tableau des dossiers en cartes */
+    #dossiers-table thead { display: none; }
+    #dossiers-table, #dossiers-table tbody, #dossiers-table tr, #dossiers-table td { display: block; width: 100%; }
+    #dossiers-table tr { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    #dossiers-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: right; }
+    #dossiers-table td::before { content: attr(data-label); color: var(--text-2); font-size: 12px; text-align: left; flex-shrink: 0; }
+    #dossiers-table td.first { font-size: 15px; text-align: left; display: block; padding-bottom: 6px; }
+    #dossiers-table td.first::before, #dossiers-table td.row-actions::before { content: none; }
+    #dossiers-table td.row-actions { justify-content: flex-end; padding-top: 8px; }
+    #dossiers-table td:empty, #dossiers-table td.blank { display: none; }
+    #dossiers-table td.empty { display: block; text-align: center; }
+    #dossiers-table td.empty::before { content: none; }
+  }
+  @media (display-mode: standalone) { #btn-install { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Dare2Frame · Pilotage</h1>
+      <div class="sub" id="today"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="btn-add">+ Nouveau dossier</button>
+      <button class="btn" id="btn-install" hidden>Installer</button>
+      <button class="btn" id="btn-export">Exporter</button>
+      <button class="btn" id="btn-import">Importer</button>
+      <input type="file" id="file-import" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <!-- Objectif -->
+  <section class="card hero">
+    <div>
+      <div class="sub">Net estimé ce mois-ci</div>
+      <div class="big" id="hero-net">0 €</div>
+      <div class="bar"><span id="hero-bar" style="width:0%"></span></div>
+      <div class="sub" id="hero-caption"></div>
+    </div>
+    <div class="hero-side">
+      <div class="mini"><div class="label">Jours avant l'échéance</div><div class="val" id="days-left">-</div></div>
+      <div class="mini"><div class="label">Net prévu ce mois (signé, non payé)</div><div class="val" id="hero-forecast">-</div></div>
+      <div class="mini"><div class="label">Dossiers à signer par mois</div><div class="val" id="needed">-</div></div>
+      <div class="mini"><div class="label">Meilleur mois (net)</div><div class="val" id="best-month">-</div></div>
+    </div>
+  </section>
+
+  <!-- KPI -->
+  <section class="kpis">
+    <div class="kpi"><div class="label">CA encaissé ce mois (brut)</div><div class="val" id="k-ca">-</div><div class="hint" id="k-ca-h"></div></div>
+    <div class="kpi"><div class="label">En cours (signé, non payé)</div><div class="val" id="k-pipe">-</div><div class="hint" id="k-pipe-h"></div></div>
+    <div class="kpi"><div class="label">Panier moyen</div><div class="val" id="k-basket">-</div><div class="hint">sur les dossiers payés</div></div>
+    <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="k-conv">-</div><div class="hint" id="k-conv-h"></div></div>
+    <div class="kpi"><div class="label">Taux horaire réel</div><div class="val" id="k-hour">-</div><div class="hint" id="k-hour-h"></div></div>
+    <div class="kpi"><div class="label">Part de CA récurrent</div><div class="val" id="k-rec">-</div><div class="hint">3 derniers mois</div></div>
+    <div class="kpi"><div class="label">Dossiers actifs</div><div class="val" id="k-active">-</div><div class="hint" id="k-active-h"></div></div>
+    <div class="kpi"><div class="label">Délai moyen de paiement</div><div class="val" id="k-delay">-</div><div class="hint">création → paiement</div></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>Net mensuel vs objectif</h2>
+      <div class="sub">Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l'échéance des dossiers signés.</div>
+      <div class="legend">
+        <span><i style="background:var(--series-1)"></i>Encaissé</span>
+        <span><i style="background:var(--series-1-soft)"></i>Prévu</span>
+        <span><i style="background:none;border-top:2px dashed var(--text);height:0;border-radius:0;width:14px"></i>Objectif</span>
+      </div>
+      <div class="chart-wrap" id="chart-wrap">
+        <svg id="chart" viewBox="0 0 720 260" width="100%" role="img" aria-label="Net mensuel encaissé et prévu, comparé à l'objectif"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+      <details class="data"><summary>Voir les chiffres</summary><div class="table-scroll"><table id="chart-table"></table></div></details>
+    </section>
+
+    <section class="card">
+      <h2>Pipeline</h2>
+      <div class="sub">Nombre de dossiers et montant par étape</div>
+      <div id="pipeline" style="margin-top:10px"></div>
+    </section>
+  </div>
+
+  <!-- Dossiers -->
+  <section class="card">
+    <h2>Dossiers clients</h2>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Rechercher un client, une offre...">
+      <select id="filter-status"><option value="">Tous les statuts</option></select>
+      <select id="filter-type"><option value="">Tous les types</option></select>
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="hide-closed" checked> Masquer payés et perdus</label>
+    </div>
+    <div class="table-scroll">
+      <table id="dossiers-table">
+        <thead>
+          <tr>
+            <th>Client</th><th>Type</th><th>Offre</th><th>Statut</th>
+            <th class="num">Montant</th><th>Échéance</th><th>Prochaine action</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Réglages -->
+  <section class="card">
+    <details class="settings">
+      <summary>Réglages</summary>
+      <div class="settings-grid">
+        <label>Objectif net mensuel (€)<input type="number" id="s-goal" min="0" step="50"></label>
+        <label>Date de l'objectif<input type="date" id="s-goal-date"></label>
+        <label>Taux de charges (%)<input type="number" id="s-rate" min="0" max="100" step="0.1"></label>
+        <label>Charges fixes / mois (€)<input type="number" id="s-fixed" min="0" step="1"></label>
+        <label>1 USD = ? EUR<input type="number" id="s-usd" min="0" step="0.01"></label>
+      </div>
+      <p class="sub">Taux de charges : cotisations URSSAF et impôt si versement libératoire. Valeur à vérifier selon ton statut. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...).</p>
+      <div class="actions">
+        <button class="btn" id="btn-demo">Charger des données d'exemple</button>
+        <button class="btn danger" id="btn-reset">Tout effacer</button>
+      </div>
+      <p class="sub">Les données sont enregistrées dans ce navigateur (localStorage). Pense à exporter régulièrement pour garder une sauvegarde.</p>
+    </details>
+  </section>
+</div>
+
+<!-- Formulaire dossier -->
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 id="dlg-title">Nouveau dossier</h2>
+    <div class="grid-form">
+      <label class="full">Client<input name="client" required></label>
+      <label>Type<select name="type"></select></label>
+      <label>Offre<input name="offre" placeholder="Vidéo cinématique, aftermovie, montage..."></label>
+      <label>Montant<input type="number" name="montant" min="0" step="1"></label>
+      <label>Devise<select name="devise"><option>EUR</option><option>USD</option></select></label>
+      <label>Statut<select name="statut"></select></label>
+      <label>Source<select name="source"></select></label>
+      <label>Créé le<input type="date" name="cree"></label>
+      <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
+      <label>Payé le<input type="date" name="payeLe"></label>
+      <label>Heures passées<input type="number" name="heures" min="0" step="0.5"></label>
+      <label class="full">Prochaine action<input name="action" placeholder="Relancer, envoyer le devis, tournage..."></label>
+      <label class="full">Notes<textarea name="notes" rows="3"></textarea></label>
+      <label class="check full"><input type="checkbox" name="recurrent"> Client récurrent (mission régulière)</label>
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="btn" value="cancel" formnovalidate>Annuler</button>
+      <button class="btn primary" value="save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY = 'd2f-pilotage-v1';
+const STATUTS = ['Prospect', 'Devis envoyé', 'Signé', 'En production', 'Livré', 'Payé', 'Perdu'];
+const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas encore encaissé
+const WON = ['Signé', 'En production', 'Livré', 'Payé'];
+const TYPES = ['Hôtel', 'Restaurant', 'Particulier', 'Montage YouTube', 'Autre'];
+const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Autre'];
+const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86 };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+const pct = (n) => isFinite(n) ? Math.round(n * 100) + ' %' : '-';
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const monthKey = (d) => (d || '').slice(0, 7);
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const monthLabel = (k) => { const [y, m] = k.split('-'); return MONTHS[+m - 1] + ' ' + y.slice(2); };
+const fmtDate = (d) => d ? new Date(d + 'T00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '';
+
+let state = load();
+let editingId = null;
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.dossiers)) return { settings: { ...DEFAULT_SETTINGS, ...s.settings }, dossiers: s.dossiers };
+  } catch (e) {}
+  return { settings: { ...DEFAULT_SETTINGS }, dossiers: [] };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+
+/* ---------- Calculs ---------- */
+const toEur = (d) => (+d.montant || 0) * (d.devise === 'USD' ? +state.settings.usd : 1);
+const netOf = (brut) => brut * (1 - state.settings.rate / 100);
+
+function monthStats(k) {
+  const paid = state.dossiers.filter(d => d.statut === 'Payé' && monthKey(d.payeLe) === k).reduce((s, d) => s + toEur(d), 0);
+  const planned = state.dossiers.filter(d => SIGNED.includes(d.statut) && monthKey(d.echeance) === k).reduce((s, d) => s + toEur(d), 0);
+  const netPaid = netOf(paid) - (+state.settings.fixed || 0);
+  return { paid, planned, netPaid, netPlanned: netOf(planned) };
+}
+function addMonths(k, n) {
+  const [y, m] = k.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function chartMonths() {
+  const cur = monthKey(todayStr());
+  let end = monthKey(state.settings.goalDate);
+  if (!end || end < addMonths(cur, 1)) end = addMonths(cur, 1);
+  const out = [];
+  for (let k = addMonths(cur, -4); k <= end && out.length < 18; k = addMonths(k, 1)) out.push(k);
+  return out;
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  const S = state.settings, D = state.dossiers;
+  const today = todayStr(), cur = monthKey(today);
+  $('today').textContent = 'Aujourd\'hui : ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  // Objectif
+  const m = monthStats(cur);
+  const ratio = S.goal ? Math.max(0, m.netPaid) / S.goal : 0;
+  $('hero-net').innerHTML = eur(m.netPaid) + ' <small>/ ' + eur(S.goal) + '</small>';
+  $('hero-bar').style.width = Math.min(100, ratio * 100) + '%';
+  $('hero-caption').textContent = pct(ratio) + ' de l\'objectif. Avec le prévu : ' + eur(m.netPaid + m.netPlanned) + '.';
+  $('hero-forecast').textContent = eur(m.netPlanned);
+  const days = Math.ceil((new Date(S.goalDate + 'T00:00') - new Date(today + 'T00:00')) / 86400000);
+  $('days-left').textContent = isFinite(days) ? Math.max(0, days) + ' j' : '-';
+
+  const paidD = D.filter(d => d.statut === 'Payé');
+  const basket = paidD.length ? paidD.reduce((s, d) => s + toEur(d), 0) / paidD.length : 0;
+  const netPerDeal = netOf(basket);
+  $('needed').textContent = netPerDeal > 0 ? Math.ceil((S.goal + (+S.fixed || 0)) / netPerDeal) : '-';
+  $('needed').title = netPerDeal > 0 ? 'Avec un panier moyen de ' + eur(basket) : 'Renseigne des dossiers payés pour calculer';
+
+  const allMonths = [...new Set(paidD.map(d => monthKey(d.payeLe)).filter(Boolean))];
+  const best = allMonths.reduce((b, k) => Math.max(b, monthStats(k).netPaid), 0);
+  $('best-month').textContent = allMonths.length ? eur(best) : '-';
+
+  // KPI
+  $('k-ca').textContent = eur(m.paid);
+  const prev = monthStats(addMonths(cur, -1)).paid;
+  $('k-ca-h').textContent = 'mois dernier : ' + eur(prev);
+  const signed = D.filter(d => SIGNED.includes(d.statut));
+  $('k-pipe').textContent = eur(signed.reduce((s, d) => s + toEur(d), 0));
+  $('k-pipe-h').textContent = signed.length + ' dossier' + (signed.length > 1 ? 's' : '');
+  $('k-basket').textContent = paidD.length ? eur(basket) : '-';
+  const won = D.filter(d => WON.includes(d.statut)).length, lost = D.filter(d => d.statut === 'Perdu').length;
+  $('k-conv').textContent = won + lost ? pct(won / (won + lost)) : '-';
+  $('k-conv-h').textContent = won + ' gagné' + (won > 1 ? 's' : '') + ', ' + lost + ' perdu' + (lost > 1 ? 's' : '');
+  const hrs = paidD.reduce((s, d) => s + (+d.heures || 0), 0);
+  const caH = paidD.filter(d => +d.heures > 0).reduce((s, d) => s + toEur(d), 0);
+  $('k-hour').textContent = hrs ? eur(caH / hrs) + '/h' : '-';
+  $('k-hour-h').textContent = hrs ? 'brut, sur ' + hrs + ' h saisies' : 'saisis les heures passées';
+  const last3 = [0, -1, -2].map(n => addMonths(cur, n));
+  const p3 = paidD.filter(d => last3.includes(monthKey(d.payeLe)));
+  const tot3 = p3.reduce((s, d) => s + toEur(d), 0);
+  $('k-rec').textContent = tot3 ? pct(p3.filter(d => d.recurrent).reduce((s, d) => s + toEur(d), 0) / tot3) : '-';
+  const active = D.filter(d => !['Payé', 'Perdu'].includes(d.statut));
+  const late = active.filter(d => d.echeance && d.echeance < today);
+  $('k-active').textContent = active.length;
+  $('k-active-h').innerHTML = late.length ? '<span class="late">! ' + late.length + ' en retard</span>' : 'aucun retard';
+  const delays = paidD.filter(d => d.cree && d.payeLe).map(d => (new Date(d.payeLe) - new Date(d.cree)) / 86400000);
+  $('k-delay').textContent = delays.length ? Math.round(delays.reduce((a, b) => a + b, 0) / delays.length) + ' j' : '-';
+
+  renderChart();
+  renderPipeline();
+  renderRows();
+}
+
+function roundedTop(x, y, w, h, r) {
+  r = Math.min(r, h, w / 2);
+  if (h <= 0) return '';
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function renderChart() {
+  const svg = $('chart'), S = state.settings;
+  const months = chartMonths(), cur = monthKey(todayStr());
+  const data = months.map(k => ({ k, ...monthStats(k) }));
+  const W = 720, H = 260, L = 52, R = 12, T = 14, B = 28;
+  const maxV = Math.max(S.goal * 1.15, ...data.map(d => Math.max(0, d.netPaid) + d.netPlanned)) || 1;
+  const step = maxV > 4000 ? 1000 : 500;
+  const top = Math.ceil(maxV / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const band = (W - L - R) / data.length, bw = Math.min(36, band * 0.5);
+  let s = '';
+  for (let v = 0; v <= top; v += step) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? 'var(--grid)' : 'var(--axis)'}" stroke-width="1"/>`;
+    s += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v.toLocaleString('fr-FR')} €</text>`;
+  }
+  data.forEach((d, i) => {
+    const x = L + band * i + (band - bw) / 2;
+    const paidV = Math.max(0, d.netPaid), planV = d.netPlanned;
+    const yPaid = y(paidV), hPaid = y(0) - yPaid;
+    if (planV > 0) {
+      const yPlan = y(paidV + planV), hPlan = yPaid - yPlan - (paidV > 0 ? 2 : 0);
+      s += `<path d="${roundedTop(x, yPlan, bw, hPlan, 4)}" fill="var(--series-1-soft)"/>`;
+      if (paidV > 0) s += `<rect x="${x}" y="${yPaid}" width="${bw}" height="${hPaid}" fill="var(--series-1)"/>`;
+    } else if (paidV > 0) {
+      s += `<path d="${roundedTop(x, yPaid, bw, hPaid, 4)}" fill="var(--series-1)"/>`;
+    }
+    const isCur = d.k === cur;
+    s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" style="${isCur ? 'fill:var(--text);font-weight:600' : ''}">${monthLabel(d.k)}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${L + band * i}" y="${T}" width="${band}" height="${H - T - B}" fill="transparent"/>`;
+  });
+  s += `<line x1="${L}" x2="${W - R}" y1="${y(S.goal)}" y2="${y(S.goal)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`;
+  s += `<text x="${W - R}" y="${y(S.goal) - 6}" text-anchor="end" style="fill:var(--text)">Objectif ${eur(S.goal)}</text>`;
+  svg.innerHTML = s;
+
+  const tip = $('tip'), wrap = $('chart-wrap');
+  svg.querySelectorAll('.hit').forEach(el => {
+    el.addEventListener('mousemove', ev => {
+      const d = data[+el.dataset.i], tot = d.netPaid + d.netPlanned;
+      tip.innerHTML = `<b>${monthLabel(d.k)}</b>
+        <div class="row"><span>CA encaissé brut</span><span>${eur(d.paid)}</span></div>
+        <div class="row"><span>Net encaissé</span><span>${eur(d.netPaid)}</span></div>
+        <div class="row"><span>Net prévu</span><span>${eur(d.netPlanned)}</span></div>
+        <div class="row"><span>Écart objectif</span><span>${eur(tot - S.goal)}</span></div>`;
+      const r = wrap.getBoundingClientRect();
+      let left = ev.clientX - r.left + 14;
+      if (left + 190 > r.width) left = ev.clientX - r.left - 200;
+      tip.style.left = left + 'px'; tip.style.top = (ev.clientY - r.top - 10) + 'px'; tip.style.display = 'block';
+      el.setAttribute('fill', 'rgba(127,127,127,0.08)');
+    });
+    el.addEventListener('mouseleave', () => { tip.style.display = 'none'; el.setAttribute('fill', 'transparent'); });
+  });
+
+  $('chart-table').innerHTML = '<tr><th>Mois</th><th class="num">CA brut</th><th class="num">Net encaissé</th><th class="num">Net prévu</th></tr>' +
+    data.map(d => `<tr><td>${monthLabel(d.k)}</td><td class="num">${eur(d.paid)}</td><td class="num">${eur(d.netPaid)}</td><td class="num">${eur(d.netPlanned)}</td></tr>`).join('');
+}
+
+function renderPipeline() {
+  const rows = STATUTS.map(st => {
+    const list = state.dossiers.filter(d => d.statut === st);
+    return { st, n: list.length, v: list.reduce((s, d) => s + toEur(d), 0) };
+  });
+  const max = Math.max(1, ...rows.map(r => r.n));
+  $('pipeline').innerHTML = rows.map(r => `
+    <div class="pipe-row" title="${r.n} dossier(s), ${eur(r.v)}">
+      <span>${r.st}</span>
+      <div class="track"><div class="fill" style="width:${r.n ? (r.n / max) * 100 : 0}%;${r.st === 'Perdu' ? 'background:var(--axis)' : ''}"></div></div>
+      <span class="num">${r.n} · ${eur(r.v)}</span>
+    </div>`).join('');
+}
+
+function renderRows() {
+  const q = $('search').value.trim().toLowerCase();
+  const fs = $('filter-status').value, ft = $('filter-type').value, hide = $('hide-closed').checked;
+  const today = todayStr();
+  const list = state.dossiers
+    .filter(d => !q || [d.client, d.offre, d.action, d.notes].join(' ').toLowerCase().includes(q))
+    .filter(d => !fs || d.statut === fs)
+    .filter(d => !ft || d.type === ft)
+    .filter(d => !hide || fs || !['Payé', 'Perdu'].includes(d.statut))
+    .sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'));
+  if (!list.length) {
+    $('rows').innerHTML = `<tr><td colspan="8" class="empty">${state.dossiers.length ? 'Aucun dossier ne correspond aux filtres.' : 'Aucun dossier pour l\'instant. Clique sur « + Nouveau dossier » ou charge des données d\'exemple dans Réglages.'}</td></tr>`;
+    return;
+  }
+  $('rows').innerHTML = list.map(d => {
+    const isLate = d.echeance && d.echeance < today && !['Payé', 'Perdu'].includes(d.statut);
+    const amount = d.montant ? (d.devise === 'USD' ? `${(+d.montant).toLocaleString('fr-FR')} $ <span class="muted">(${eur(toEur(d))})</span>` : eur(d.montant)) : '<span class="muted">-</span>';
+    return `<tr>
+      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
+      <td class="muted ${d.type ? '' : 'blank'}" data-label="Type">${esc(d.type)}</td>
+      <td class="${d.offre ? '' : 'blank'}" data-label="Offre">${esc(d.offre)}</td>
+      <td data-label="Statut"><select data-status="${d.id}" aria-label="Statut">${STATUTS.map(s => `<option ${s === d.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td class="num ${d.statut === 'Payé' ? 'paid' : ''}" data-label="Montant">${amount}</td>
+      <td class="${d.echeance ? '' : 'blank'}" data-label="Échéance">${fmtDate(d.echeance)} ${isLate ? '<span class="late">! en retard</span>' : ''}</td>
+      <td class="${d.action ? '' : 'blank'}" data-label="Prochaine action">${esc(d.action)}</td>
+      <td class="row-actions" style="white-space:nowrap"><button class="btn small" data-edit="${d.id}">Modifier</button> <button class="btn small danger" data-del="${d.id}" aria-label="Supprimer">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ---------- Formulaire ---------- */
+function fillSelect(sel, items) { sel.innerHTML = items.map(i => `<option>${i}</option>`).join(''); }
+const form = $('form');
+fillSelect(form.type, TYPES); fillSelect(form.statut, STATUTS); fillSelect(form.source, SOURCES);
+$('filter-status').innerHTML += STATUTS.map(s => `<option>${s}</option>`).join('');
+$('filter-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
+
+function openForm(d) {
+  editingId = d ? d.id : null;
+  $('dlg-title').textContent = d ? 'Modifier le dossier' : 'Nouveau dossier';
+  form.reset();
+  const v = d || { devise: 'EUR', statut: 'Prospect', cree: todayStr() };
+  ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'payeLe', 'heures', 'action', 'notes']
+    .forEach(f => { if (v[f] !== undefined) form[f].value = v[f]; });
+  form.recurrent.checked = !!v.recurrent;
+  $('dlg').returnValue = '';
+  $('dlg').showModal();
+}
+$('dlg').addEventListener('close', () => {
+  if ($('dlg').returnValue !== 'save') return;
+  const fd = Object.fromEntries(new FormData(form));
+  fd.recurrent = form.recurrent.checked;
+  if (fd.statut === 'Payé' && !fd.payeLe) fd.payeLe = todayStr();
+  if (editingId) {
+    const i = state.dossiers.findIndex(d => d.id === editingId);
+    state.dossiers[i] = { ...state.dossiers[i], ...fd };
+  } else {
+    state.dossiers.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), ...fd });
+  }
+  save();
+});
+
+/* ---------- Événements ---------- */
+$('btn-add').onclick = () => openForm(null);
+$('rows').addEventListener('click', e => {
+  const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  if (ed) openForm(state.dossiers.find(d => d.id === ed));
+  if (del) {
+    const d = state.dossiers.find(x => x.id === del);
+    if (confirm('Supprimer le dossier « ' + d.client + ' » ?')) { state.dossiers = state.dossiers.filter(x => x.id !== del); save(); }
+  }
+});
+$('rows').addEventListener('change', e => {
+  const id = e.target.dataset.status;
+  if (!id) return;
+  const d = state.dossiers.find(x => x.id === id);
+  d.statut = e.target.value;
+  if (d.statut === 'Payé' && !d.payeLe) d.payeLe = todayStr();
+  save();
+});
+['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
+
+const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd' };
+Object.entries(settingsMap).forEach(([id, key]) => {
+  $(id).value = state.settings[key];
+  $(id).addEventListener('change', e => {
+    state.settings[key] = e.target.type === 'number' ? +e.target.value || 0 : e.target.value;
+    save();
+  });
+});
+
+$('btn-export').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dare2frame-pilotage-' + todayStr() + '.json';
+  a.click();
+};
+$('btn-import').onclick = () => $('file-import').click();
+$('file-import').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.dossiers)) throw new Error();
+    if (!confirm('Remplacer les données actuelles par celles du fichier ?')) return;
+    state = { settings: { ...DEFAULT_SETTINGS, ...data.settings }, dossiers: data.dossiers };
+    Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
+    save();
+  } catch { alert('Fichier invalide.'); }
+  e.target.value = '';
+};
+$('btn-reset').onclick = () => {
+  if (confirm('Effacer tous les dossiers ? (les réglages sont conservés)')) { state.dossiers = []; save(); }
+};
+$('btn-demo').onclick = () => {
+  if (state.dossiers.length && !confirm('Ajouter les dossiers d\'exemple à tes données ?')) return;
+  const cur = monthKey(todayStr());
+  const day = (k, dd) => k + '-' + String(dd).padStart(2, '0');
+  const demo = [
+    { client: 'Exemple · Hôtel A', type: 'Hôtel', offre: 'Vidéo cinématique', montant: 350, devise: 'USD', statut: 'Payé', source: 'Porte-à-porte', cree: day(addMonths(cur, -2), 3), payeLe: day(addMonths(cur, -2), 20), heures: 9 },
+    { client: 'Exemple · Montage YouTube', type: 'Montage YouTube', offre: '4 vidéos / mois', montant: 400, devise: 'EUR', statut: 'Payé', source: 'Client existant', cree: day(addMonths(cur, -1), 1), payeLe: day(addMonths(cur, -1), 30), heures: 24, recurrent: true },
+    { client: 'Exemple · Restaurant B', type: 'Restaurant', offre: 'Vidéo cinématique', montant: 350, devise: 'USD', statut: 'Payé', source: 'Téléphone', cree: day(addMonths(cur, -1), 5), payeLe: day(cur, 2), heures: 8 },
+    { client: 'Exemple · Restaurant C', type: 'Restaurant', offre: 'Aftermovie événement', montant: 300, devise: 'USD', statut: 'Signé', source: 'Porte-à-porte', cree: day(cur, 1), echeance: day(cur, 28), action: 'Tournage soirée du 27' },
+    { client: 'Exemple · Hôtel D', type: 'Hôtel', offre: 'Vidéo cinématique', montant: 350, devise: 'USD', statut: 'Devis envoyé', source: 'Porte-à-porte', cree: day(cur, 2), echeance: day(cur, 10), action: 'Relancer le manager' },
+    { client: 'Exemple · Restaurant E', type: 'Restaurant', offre: 'Vidéo cinématique', montant: 350, devise: 'USD', statut: 'Perdu', source: 'Téléphone', cree: day(addMonths(cur, -1), 12) },
+    { client: 'Exemple · Montage YouTube', type: 'Montage YouTube', offre: '4 vidéos / mois', montant: 400, devise: 'EUR', statut: 'En production', source: 'Client existant', cree: day(cur, 1), echeance: day(cur, 30), recurrent: true, heures: 6 },
+  ].map(d => ({ id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()), ...d }));
+  state.dossiers.push(...demo);
+  save();
+};
+
+render();
+
+/* ---------- PWA ---------- */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  $('btn-install').hidden = false;
+});
+$('btn-install').onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $('btn-install').hidden = true;
+};
+window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; });
+// Demande au navigateur de ne pas effacer les données locales si l'espace manque.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
