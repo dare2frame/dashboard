@@ -292,7 +292,7 @@
     <div class="card-head">
       <div>
         <h2>Temps de montage <span id="live"></span></h2>
-        <div class="sub">Temps actif mesuré par le tracker DaVinci (pauses et inactivité exclues)</div>
+        <div class="sub">Temps actif mesuré par le tracker DaVinci (pauses et inactivité exclues). « Recherche » = temps hors DaVinci (tutos...) que tu as validé.</div>
       </div>
       <div class="seg" role="tablist">
         <button id="tp-week" class="on" role="tab">Semaine</button>
@@ -470,7 +470,7 @@ async function loadAll() {
   const [d, s, t] = await Promise.all([
     sb.from('dossiers').select('*').order('created_at'),
     sb.from('settings').select('data').maybeSingle(),
-    sb.from('time_sessions').select('id,started_at,ended_at,active_seconds,category,project,dossier_id,source').gte('started_at', since.toISOString()).order('started_at'),
+    sb.from('time_sessions').select('id,started_at,ended_at,active_seconds,research_seconds,category,project,dossier_id,source').gte('started_at', since.toISOString()).order('started_at'),
   ]);
   const err = d.error || s.error || t.error;
   if (err) { setSync('erreur de chargement : ' + err.message, true); return; }
@@ -535,13 +535,14 @@ function periodKeys(period, n) {
   return out;
 }
 function timeBy(period, key) {
-  const r = { youtube: 0, videaste: 0, autre: 0, total: 0, projects: {} };
+  const r = { youtube: 0, videaste: 0, autre: 0, total: 0, research: { youtube: 0, videaste: 0, autre: 0, total: 0 }, projects: {}, projRes: {} };
   state.sessions.forEach(s => {
     if (periodKeyOf(s.started_at, period) !== key) return;
     const h = s.active_seconds / 3600, c = CATS.some(x => x.key === s.category) ? s.category : 'autre';
-    r[c] += h; r.total += h;
+    const rh = (s.research_seconds || 0) / 3600;
+    r[c] += h; r.total += h; r.research[c] += rh; r.research.total += rh;
     const p = (s.project || 'Sans nom') + '|' + c;
-    r.projects[p] = (r.projects[p] || 0) + h;
+    r.projects[p] = (r.projects[p] || 0) + h; r.projRes[p] = (r.projRes[p] || 0) + rh;
   });
   return r;
 }
@@ -606,10 +607,11 @@ function renderTime() {
   const cur = timeBy(P, curK), prev = timeBy(P, prevK);
   const lbl = P === 'week' ? 'cette semaine' : 'ce mois';
   const cmp = (a, b) => 'vs ' + fmtH(b) + (P === 'week' ? ' sem. dernière' : ' mois dernier');
-  $('t-total').textContent = fmtH(cur.total); $('t-total-h').textContent = cmp(cur.total, prev.total);
-  $('t-yt').textContent = fmtH(cur.youtube); $('t-yt-h').textContent = cur.total ? pct(cur.youtube / cur.total) + ' du temps ' + lbl : cmp(0, prev.youtube);
-  $('t-vd').textContent = fmtH(cur.videaste); $('t-vd-h').textContent = cur.total ? pct(cur.videaste / cur.total) + ' du temps ' + lbl : cmp(0, prev.videaste);
-  $('t-ot').textContent = fmtH(cur.autre); $('t-ot-h').textContent = cmp(cur.autre, prev.autre);
+  const dont = (k) => cur.research[k] >= 1 / 60 ? ', dont ' + fmtH(cur.research[k]) + ' de recherche' : '';
+  $('t-total').textContent = fmtH(cur.total); $('t-total-h').textContent = cmp(cur.total, prev.total) + dont('total');
+  $('t-yt').textContent = fmtH(cur.youtube); $('t-yt-h').textContent = (cur.total ? pct(cur.youtube / cur.total) + ' du temps ' + lbl : cmp(0, prev.youtube)) + dont('youtube');
+  $('t-vd').textContent = fmtH(cur.videaste); $('t-vd-h').textContent = (cur.total ? pct(cur.videaste / cur.total) + ' du temps ' + lbl : cmp(0, prev.videaste)) + dont('videaste');
+  $('t-ot').textContent = fmtH(cur.autre); $('t-ot-h').textContent = cmp(cur.autre, prev.autre) + dont('autre');
 
   // Session en cours : le tracker marque la session 'tracker-live' et met à jour sa fin chaque minute
   const liveS = state.sessions.find(s => s.source === 'tracker-live' && s.ended_at && Date.now() - new Date(s.ended_at) < 3 * 60000);
@@ -628,7 +630,8 @@ function renderTime() {
   const projs = Object.entries(cur.projects).sort((a, b) => b[1] - a[1]);
   $('proj-list').innerHTML = projs.length ? projs.map(([p, h]) => {
     const [name, c] = p.split('|'); const cat = CATS.find(x => x.key === c);
-    return `<div class="proj-row"><span>${esc(name)}</span><span class="tag"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:${cat.color}"></span>${cat.name}</span><span class="h">${fmtH(h)}</span></div>`;
+    const res = cur.projRes[p] >= 1 / 60 ? `<br><span class="sub">dont ${fmtH(cur.projRes[p])} de recherche</span>` : '';
+    return `<div class="proj-row"><span>${esc(name)}${res}</span><span class="tag"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:${cat.color}"></span>${cat.name}</span><span class="h">${fmtH(h)}</span></div>`;
   }).join('') : '<p class="sub">Aucune session ' + lbl + '. Ouvre DaVinci Resolve avec le tracker lancé.</p>';
 }
 
