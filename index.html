@@ -203,6 +203,17 @@
   .links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .links a { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--chip); color: var(--accent); text-decoration: none; font-weight: 600; }
   .links a:hover { text-decoration: underline; }
+  /* To-do relances */
+  .todo-group { margin-top: 10px; }
+  .todo-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 0 0 6px; }
+  .todo-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .todo-item .what { color: var(--text-2); font-size: 12px; }
+  .todo-item .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .todo-empty { color: var(--text-2); font-size: 13px; padding: 6px 0; }
+  .crm-card .btn.small, .todo-item .btn.small { font-size: 12px; padding: 3px 9px; }
+  .mini-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .mini-seg button { border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; }
+  .mini-seg button.on { background: var(--chip); color: var(--text); font-weight: 600; }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -268,6 +279,8 @@
     .crm-board { grid-auto-columns: 78vw; scroll-snap-type: x mandatory; }
     .crm-col { scroll-snap-align: start; }
     .crm-card select, #crm-table select { min-height: 34px; }
+    .todo-item { grid-template-columns: 1fr; }
+    .todo-item .btns { justify-content: flex-start; }
     /* Liste CRM en fiches empilées */
     #crm-table thead { display: none; }
     #crm-table, #crm-table tbody, #crm-table tr, #crm-table td { display: block; width: 100%; }
@@ -357,6 +370,16 @@
 
   <!-- ================= CRM ================= -->
   <div id="view-crm" hidden>
+    <section class="card" id="crm-todo-card">
+      <div class="card-head">
+        <div>
+          <h2>✅ À faire</h2>
+          <div class="sub" id="todo-sub"></div>
+        </div>
+      </div>
+      <div id="crm-todo"></div>
+    </section>
+
     <section class="card">
       <div class="card-head">
         <div>
@@ -531,6 +554,7 @@
         <label>Taux de charges (%)<input type="number" id="s-rate" min="0" max="100" step="0.1"></label>
         <label>Charges fixes / mois (€)<input type="number" id="s-fixed" min="0" step="1"></label>
         <label>1 USD = ? EUR<input type="number" id="s-usd" min="0" step="0.01"></label>
+        <label>Relances (jours entre 2 contacts)<input type="text" id="s-steps" placeholder="3,5,7"></label>
       </div>
       <p class="sub">Taux de charges : cotisations URSSAF et impôt si versement libératoire. Valeur à vérifier selon ton statut. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...).</p>
       <div class="actions">
@@ -579,9 +603,9 @@
 const STATUTS = ['À contacter', 'Prospect', 'Devis envoyé', 'Signé', 'En production', 'Livré', 'Payé', 'Perdu'];
 const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas encore encaissé
 const WON = ['Signé', 'En production', 'Livré', 'Payé'];
-const TYPES = ['Hôtel', 'Restaurant', 'Particulier', 'Montage YouTube', 'Autre'];
+const TYPES = ['Hôtel', 'Restaurant', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
 const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Apify', 'Autre'];
-const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86 };
+const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '3,5,7' };
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
 const OPEN = ['Prospect', 'Devis envoyé'];
 const LEAD = 'À contacter';                             // lead pas encore contacté : hors stats, sans date de premier contact
@@ -600,7 +624,10 @@ function linksOf(d) {
 }
 const linksHtml = (d) => { const L = linksOf(d); return L.length ? `<div class="links">${L.map(x => `<a href="${esc(x.u)}"${x.u.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"'}>${x.l}</a>`).join('')}</div>` : ''; };
 const withFirstContact = (d, patch) => { if (patch.statut && patch.statut !== LEAD && !d.cree) patch.cree = todayStr(); return patch; };              // prospect encore à convertir
-const RELANCE_AFTER = 3;                                // jours sans nouvelles avant de signaler « à relancer »
+// Séquence de relances : nombre de jours entre deux contacts (réglable dans Réglages)
+const relSteps = () => { const a = String(state.settings.relSteps || '3,5,7').split(/[ ,;]+/).map(Number).filter(n => n > 0); return a.length ? a : [3, 5, 7]; };
+const addDays = (day, n) => { const d = new Date(day + 'T00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const SPORT_TYPES = ['Sportif', 'Particulier'];
 const CATS = [
   { key: 'youtube', name: 'YouTube', color: 'var(--series-1)' },
   { key: 'videaste', name: 'Vidéaste', color: 'var(--series-2)' },
@@ -782,6 +809,7 @@ function render() {
   renderPipeline();
   renderRows();
   renderCrm();
+  renderTodo();
   renderPerso();
 }
 
@@ -1062,13 +1090,24 @@ function resizeRelances(list, n) {
   while (out.length < n) out.push(todayStr());
   return out;
 }
+// Prochaine relance d'un prospect ouvert : n-ième relance, date prévue, fin de séquence
+function nextRelance(d) {
+  if (!OPEN.includes(d.statut) || !lastTouch(d)) return null;
+  const S = relSteps(), n = relancesOf(d).length;
+  const end = n >= S.length;
+  return { n: n + 1, of: S.length, end, due: addDays(lastTouch(d), S[Math.min(n, S.length - 1)]) };
+}
 function relTag(d) {
-  const n = relancesOf(d).length;
-  if (!n && !OPEN.includes(d.statut)) return '';
-  const ds = daysSince(lastTouch(d));
-  const stale = OPEN.includes(d.statut) && ds != null && ds >= RELANCE_AFTER;
-  const txt = n ? n + ' relance' + (n > 1 ? 's' : '') + (relancesOf(d).length ? ', dernière ' + fmtDate(relancesOf(d).slice(-1)[0]) : '') : 'pas encore relancé';
-  return `<div class="muted" style="font-size:12px;margin-top:2px">${txt}${stale ? ` <span class="late">à relancer (${ds} j)</span>` : ''}</div>`;
+  const n = relancesOf(d).length, nr = nextRelance(d);
+  if (!n && !nr) return '';
+  const txt = n ? n + ' relance' + (n > 1 ? 's' : '') + ', dernière ' + fmtDate(relancesOf(d).slice(-1)[0]) : 'pas encore relancé';
+  let next = '';
+  if (nr) {
+    const late = daysSince(nr.due);
+    next = nr.end ? (late >= 0 ? ' <span class="late">séquence terminée : relancer ou classer</span>' : '')
+      : late >= 0 ? ` <span class="late">relance ${nr.n}/${nr.of} à faire${late > 0 ? ' (+' + late + ' j)' : ''}</span>` : ` · relance ${nr.n}/${nr.of} le ${fmtDate(nr.due)}`;
+  }
+  return `<div class="muted" style="font-size:12px;margin-top:2px">${txt}${next}</div>`;
 }
 function inPeriod(day, period) {
   if (!day) return false;
@@ -1095,8 +1134,8 @@ function renderProspection() {
   $('p-won-h').textContent = won.length ? 'moy. ' + (relWon / won.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' relance(s) avant de signer' : 'pas encore de client ' + per;
   $('p-conv').textContent = contacted.length ? pct(won.length / contacted.length) : '-';
   $('p-conv-h').textContent = contacted.length ? won.length + ' client' + (won.length > 1 ? 's' : '') + ' sur ' + contacted.length + ' contacté' + (contacted.length > 1 ? 's' : '') : '';
-  const todo = all.filter(d => OPEN.includes(d.statut) && (daysSince(lastTouch(d)) ?? 0) >= RELANCE_AFTER);
-  $('p-todo').innerHTML = todo.length ? `<span class="late">${pl(todo.length, 'prospect')} sans nouvelles depuis ${RELANCE_AFTER} jours ou plus</span> : ${todo.slice(0, 6).map(d => esc(d.client)).join(', ')}${todo.length > 6 ? '...' : ''}` : 'Aucun prospect en attente de relance.';
+  const todo = all.filter(d => { const nr = nextRelance(d); return nr && nr.due <= todayStr(); });
+  $('p-todo').innerHTML = todo.length ? `<span class="late">${pl(todo.length, 'relance')} à faire (séquence ${relSteps().map(n => 'J+' + n).join(', ')})</span> : ${todo.slice(0, 6).map(d => esc(d.client)).join(', ')}${todo.length > 6 ? '...' : ''}` : 'Aucun prospect en attente de relance.';
   // Par source
   const src = {};
   contacted.forEach(d => { const k = d.source || 'Non renseignée'; src[k] = src[k] || { n: 0, w: 0, r: 0 }; src[k].n++; src[k].r += relancesOf(d).length; if (WON.includes(d.statut)) src[k].w++; });
@@ -1241,6 +1280,42 @@ const CRM_STAGES = [
   { key: 'perdu', name: 'Perdu', statuts: ['Perdu'], set: 'Perdu', color: 'var(--critical)' },
 ];
 let crmView = localStorage.getItem('d2f-crm-view') === 'list' ? 'list' : 'kanban';
+let leadSeg = localStorage.getItem('d2f-lead-seg') === 'sport' ? 'sport' : 'resto';
+// Bouton d'action rapide sur une carte : premier contact ou relance
+const cardBtn = (d) => d.statut === LEAD ? `<div style="margin-top:6px"><button class="btn small" data-act="contact" data-id="${d.id}" title="Je viens de le contacter : passe en Prospect, relances lancées">✓ Contacté</button></div>`
+  : OPEN.includes(d.statut) ? `<div style="margin-top:6px"><button class="btn small" data-act="rel" data-id="${d.id}" title="Noter une relance faite aujourd'hui">✓ Relancé</button></div>` : '';
+
+/* ---------- To-do (relances) ---------- */
+function renderTodo() {
+  const today = todayStr(), S = relSteps();
+  const items = state.dossiers.map(d => ({ d, nr: nextRelance(d) })).filter(x => x.nr).sort((a, b) => a.nr.due.localeCompare(b.nr.due));
+  const due = items.filter(x => x.nr.due <= today), soon = items.filter(x => x.nr.due > today && x.nr.due <= addDays(today, 7));
+  const leads = state.dossiers.filter(d => d.statut === LEAD);
+  $('todo-sub').textContent = 'Relances à ' + S.map(n => n + ' j').join(', puis ') + ' après chaque contact. Clique sur « Contacté » ou « Relancé » pour enregistrer.';
+  const row = ({ d, nr }, withBtns) => {
+    const late = daysSince(nr.due);
+    const what = nr.end ? `${S.length} relances sans réponse (dernier contact le ${fmtDate(lastTouch(d))})`
+      : `Relance ${nr.n}/${nr.of} prévue le ${fmtDate(nr.due)}${late > 0 ? ` <span class="late">(+${late} j)</span>` : ''} · dernier contact le ${fmtDate(lastTouch(d))}`;
+    const btns = !withBtns ? '' : nr.end
+      ? `<button class="btn small" data-act="rel" data-id="${d.id}">Relancer encore</button><button class="btn small danger" data-act="lost" data-id="${d.id}">Classer perdu</button>`
+      : `<button class="btn small" data-act="rel" data-id="${d.id}">✓ Relancé</button>`;
+    return `<div class="todo-item" data-open="${d.id}"><div><strong>${esc(d.client)}</strong> <span class="tag">${esc(d.statut)}</span><div class="what">${what}</div>${d.action ? `<div class="what">${esc(d.action)}</div>` : ''}${linksHtml(d)}</div><div class="btns">${btns}</div></div>`;
+  };
+  const sportN = leads.filter(d => SPORT_TYPES.includes(d.type)).length;
+  $('crm-todo').innerHTML =
+    `<div class="todo-group"><h3>Aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui. 👌</div>'}</div>` +
+    (soon.length ? `<details class="todo-group data"><summary><strong>Dans les 7 prochains jours (${soon.length})</strong> · prochaine le ${fmtDate(soon[0].nr.due)}</summary>${soon.map(x => row(x, true)).join('')}</details>` : '') +
+    (leads.length ? `<div class="todo-group"><h3>Premiers contacts</h3><div class="todo-empty">${leads.length - sportN} restaurant${leads.length - sportN > 1 ? 's' : ''}${sportN ? ' et ' + sportN + ' sportif' + (sportN > 1 ? 's' : '') : ''} dans « À contacter ». Commence par les priorités A, puis clique « ✓ Contacté » sur la carte.</div></div>` : '');
+}
+async function quickAct(id, act) {
+  const d = state.dossiers.find(x => x.id === id); if (!d) return;
+  let patch, msg;
+  if (act === 'contact') { patch = withFirstContact(d, { statut: 'Prospect' }); msg = d.client + ' : contacté'; }
+  else if (act === 'rel') { patch = { relances: [...relancesOf(d), todayStr()].sort() }; msg = d.client + ' : relance notée'; }
+  else if (act === 'lost') { if (!confirm('Classer « ' + d.client + ' » en Perdu ?')) return; patch = { statut: 'Perdu' }; msg = d.client + ' : classé perdu'; }
+  try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select(), msg); Object.assign(d, saved); } catch {}
+  render();
+}
 const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
 const stageSelect = (d) => `<select data-stage="${d.id}" aria-label="Étape">${CRM_STAGES.map(s => `<option value="${s.key}" ${s === stageOf(d) ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`;
 const amountShort = (d) => !+d.montant ? '' : d.devise === 'USD' ? (+d.montant).toLocaleString('fr-FR') + ' $' : eur(d.montant);
@@ -1274,18 +1349,20 @@ function renderCrm() {
 
   if (crmView === 'kanban') {
     $('crm-kanban').innerHTML = stages.map(st => {
-      const cards = list.filter(d => stageOf(d) === st).sort(crmSort);
+      const cards = list.filter(d => stageOf(d) === st && (st.key !== 'contacter' || (leadSeg === 'sport') === SPORT_TYPES.includes(d.type))).sort(crmSort);
+      const seg = st.key === 'contacter' ? `<div class="mini-seg"><button data-lseg="resto" class="${leadSeg === 'resto' ? 'on' : ''}">Restaurants</button><button data-lseg="sport" class="${leadSeg === 'sport' ? 'on' : ''}">Sportifs</button></div>` : '';
       const total = cards.reduce((s, d) => s + toEur(d), 0);
       return `<div class="crm-col" data-col="${st.key}" style="--stage:${st.color}">
-        <div class="crm-col-head"><h3>${st.name} <span class="muted">${cards.length}</span></h3><span class="muted">${total ? eur(total) : ''}</span></div>
+        <div class="crm-col-head"><div><h3>${st.name} <span class="muted">${cards.length}</span></h3>${seg}</div><span class="muted">${total ? eur(total) : ''}</span></div>
         ${cards.map(d => `<div class="crm-card" draggable="true" data-open="${d.id}">
           <div class="top"><strong>${esc(d.client)}</strong><span class="amt">${amountShort(d)}</span></div>
           <div class="muted" style="font-size:12px">${esc(d.type || '')}${d.statut !== st.set || st.statuts.length > 1 ? ' · ' + esc(d.statut) : ''}${d.recurrent ? ' · récurrent' : ''}</div>
           ${d.action ? `<div class="act">${esc(d.action)}</div>` : ''}
           ${linksHtml(d)}
           ${relTag(d)}
+          ${cardBtn(d)}
           <div class="foot"><span class="muted">${d.echeance ? fmtDate(d.echeance) : ''}${lateTag(d)}</span>${stageSelect(d)}</div>
-        </div>`).join('') || '<div class="crm-empty">Rien ici</div>'}
+        </div>`).join('') || `<div class="crm-empty">${st.key === 'contacter' && leadSeg === 'sport' ? 'Aucun sportif pour l\'instant' : 'Rien ici'}</div>`}
       </div>`;
     }).join('');
   } else {
@@ -1313,7 +1390,11 @@ $('crm-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
 ['crm-search', 'crm-type', 'crm-lost'].forEach(id => $(id).addEventListener('input', renderCrm));
 [['kanban', 'crm-v-kanban'], ['list', 'crm-v-list']].forEach(([v, id]) => $(id).onclick = () => { crmView = v; localStorage.setItem('d2f-crm-view', v); renderCrm(); });
 $('view-crm').addEventListener('click', e => {
-  if (e.target.closest('select, a')) return;
+  const b = e.target.closest('[data-act]');
+  if (b) { e.stopPropagation(); quickAct(b.dataset.id, b.dataset.act); return; }
+  const ls = e.target.closest('[data-lseg]');
+  if (ls) { leadSeg = ls.dataset.lseg; localStorage.setItem('d2f-lead-seg', leadSeg); renderCrm(); return; }
+  if (e.target.closest('select, a, button')) return;
   const el = e.target.closest('[data-open]');
   if (el) openForm(state.dossiers.find(d => d.id === el.dataset.open));
 });
@@ -1345,7 +1426,7 @@ function showTab(t) {
 TABS.forEach(x => $('tab-' + x).onclick = () => showTab(x));
 showTab(localStorage.getItem('d2f-tab'));
 
-const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd' };
+const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps' };
 const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
 Object.entries(settingsMap).forEach(([id, key]) => {
   $(id).addEventListener('change', async e => {
