@@ -218,7 +218,7 @@
   .crm-empty { color: var(--text-2); font-size: 12px; text-align: center; padding: 14px 4px; }
   #crm-table tbody tr { cursor: pointer; }
   #crm-table tbody tr:hover { background: var(--page); }
-  .stage-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--stage); }
+  .stage-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--stage, var(--axis)); }
 
   @media (max-width: 900px) {
     .kpis, .time-tiles { grid-template-columns: repeat(2, 1fr); }
@@ -263,6 +263,17 @@
     .crm-board { grid-auto-columns: 78vw; scroll-snap-type: x mandatory; }
     .crm-col { scroll-snap-align: start; }
     .crm-card select, #crm-table select { min-height: 34px; }
+    /* Liste CRM en fiches empilées */
+    #crm-table thead { display: none; }
+    #crm-table, #crm-table tbody, #crm-table tr, #crm-table td { display: block; width: 100%; }
+    #crm-table tr { border: 1px solid var(--border); border-left: 4px solid var(--stage, var(--axis)); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface); }
+    #crm-table td { border: 0; padding: 3px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: right; white-space: normal !important; }
+    #crm-table td::before { content: attr(data-label); color: var(--text-2); font-size: 12px; text-align: left; flex-shrink: 0; }
+    #crm-table td.first { font-size: 15px; text-align: left; display: block; padding-bottom: 6px; }
+    #crm-table td.first::before, #crm-table td.empty::before { content: none; }
+    #crm-table td.blank { display: none; }
+    #crm-table td.empty { display: block; text-align: center; }
+    #crm-table .stage-dot { display: none; }
   }
   @media (display-mode: standalone) { #btn-install { display: none !important; } }
 </style>
@@ -1250,14 +1261,14 @@ function renderCrm() {
     }).join('');
   } else {
     const rows = [...list].sort((a, b) => CRM_STAGES.indexOf(stageOf(a)) - CRM_STAGES.indexOf(stageOf(b)) || crmSort(a, b));
-    $('crm-rows').innerHTML = rows.map(d => `<tr data-open="${d.id}">
-      <td><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
-      <td style="white-space:nowrap"><span class="stage-dot" style="--stage:${stageOf(d).color}"></span>${stageSelect(d)}</td>
-      <td class="muted">${esc(d.type || '')}</td>
-      <td class="num">${amountShort(d) || '<span class="muted">-</span>'}</td>
-      <td class="muted" style="white-space:nowrap">${fmtDate(lastTouch(d))}</td>
-      <td>${esc(d.action || '')}</td>
-      <td style="white-space:nowrap">${fmtDate(d.echeance)}${lateTag(d)}</td>
+    $('crm-rows').innerHTML = rows.map(d => `<tr data-open="${d.id}" style="--stage:${stageOf(d).color}">
+      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
+      <td data-label="Étape" style="white-space:nowrap"><span class="stage-dot"></span>${stageSelect(d)}</td>
+      <td class="muted ${d.type ? '' : 'blank'}" data-label="Type">${esc(d.type || '')}</td>
+      <td class="num ${amountShort(d) ? '' : 'blank'}" data-label="Montant">${amountShort(d) || '<span class="muted">-</span>'}</td>
+      <td class="muted ${lastTouch(d) ? '' : 'blank'}" data-label="Dernier contact" style="white-space:nowrap">${fmtDate(lastTouch(d))}</td>
+      <td class="${d.action ? '' : 'blank'}" data-label="Prochaine action">${esc(d.action || '')}</td>
+      <td class="${d.echeance ? '' : 'blank'}" data-label="Échéance" style="white-space:nowrap"><span>${fmtDate(d.echeance)}${lateTag(d)}</span></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty">Aucun dossier ne correspond.</td></tr>';
   }
 }
