@@ -338,11 +338,34 @@
     <div class="kpi"><div class="label">CA encaissé ce mois (brut)</div><div class="val" id="k-ca">-</div><div class="hint" id="k-ca-h"></div></div>
     <div class="kpi"><div class="label">En cours (signé, non payé)</div><div class="val" id="k-pipe">-</div><div class="hint" id="k-pipe-h"></div></div>
     <div class="kpi"><div class="label">Panier moyen</div><div class="val" id="k-basket">-</div><div class="hint">sur les dossiers payés</div></div>
-    <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="k-conv">-</div><div class="hint" id="k-conv-h"></div></div>
+    <div class="kpi"><div class="label">Taux de closing</div><div class="val" id="k-conv">-</div><div class="hint" id="k-conv-h"></div></div>
     <div class="kpi"><div class="label">Taux horaire réel</div><div class="val" id="k-hour">-</div><div class="hint" id="k-hour-h"></div></div>
     <div class="kpi"><div class="label">Part de CA récurrent</div><div class="val" id="k-rec">-</div><div class="hint">3 derniers mois</div></div>
     <div class="kpi"><div class="label">Dossiers actifs</div><div class="val" id="k-active">-</div><div class="hint" id="k-active-h"></div></div>
-    <div class="kpi"><div class="label">Délai moyen de paiement</div><div class="val" id="k-delay">-</div><div class="hint">création → paiement</div></div>
+    <div class="kpi"><div class="label">Délai moyen de paiement</div><div class="val" id="k-delay">-</div><div class="hint">1er contact → paiement</div></div>
+  </section>
+
+  <!-- Prospection -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Prospection</h2>
+        <div class="sub">Chaque dossier = un prospect contacté (date du premier contact). Client = dossier passé en Signé, En production, Livré ou Payé. Hors montage YouTube.</div>
+      </div>
+      <div class="seg" role="tablist">
+        <button id="pp-all" class="on" role="tab">Depuis le début</button>
+        <button id="pp-month" role="tab">Ce mois</button>
+        <button id="pp-week" role="tab">Cette semaine</button>
+      </div>
+    </div>
+    <div class="time-tiles">
+      <div class="kpi"><div class="label">Prospects contactés</div><div class="val" id="p-contact">-</div><div class="hint" id="p-contact-h"></div></div>
+      <div class="kpi"><div class="label">Relances faites</div><div class="val" id="p-rel">-</div><div class="hint" id="p-rel-h"></div></div>
+      <div class="kpi"><div class="label">Devenus clients</div><div class="val" id="p-won">-</div><div class="hint" id="p-won-h"></div></div>
+      <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="p-conv">-</div><div class="hint" id="p-conv-h"></div></div>
+    </div>
+    <div class="sub" id="p-todo" style="margin-top:6px"></div>
+    <details class="data"><summary>Par source et par nombre de relances</summary><div class="table-scroll"><table id="p-src"></table></div><div class="table-scroll" style="margin-top:8px"><table id="p-relt"></table></div></details>
   </section>
 
   <!-- Temps de montage -->
@@ -463,7 +486,8 @@
       <label>Devise<select name="devise"><option>EUR</option><option>USD</option></select></label>
       <label>Statut<select name="statut"></select></label>
       <label>Source<select name="source"></select></label>
-      <label>Créé le<input type="date" name="cree"></label>
+      <label>Premier contact le<input type="date" name="cree"></label>
+      <label>Relances faites<input type="number" name="relances" min="0" step="1" placeholder="0"></label>
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
       <label>Payé le<input type="date" name="paye_le"></label>
       <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, déplacements..."></label>
@@ -487,7 +511,9 @@ const WON = ['Signé', 'En production', 'Livré', 'Payé'];
 const TYPES = ['Hôtel', 'Restaurant', 'Particulier', 'Montage YouTube', 'Autre'];
 const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Autre'];
 const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86 };
-const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent'];
+const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
+const OPEN = ['Prospect', 'Devis envoyé'];              // prospect encore à convertir
+const RELANCE_AFTER = 3;                                // jours sans nouvelles avant de signaler « à relancer »
 const CATS = [
   { key: 'youtube', name: 'YouTube', color: 'var(--series-1)' },
   { key: 'videaste', name: 'Vidéaste', color: 'var(--series-2)' },
@@ -555,6 +581,7 @@ function cleanRow(fd) {
     let v = fd[f];
     if (f === 'recurrent') v = !!v;
     else if (['montant', 'heures'].includes(f)) v = v === '' || v == null ? null : +v;
+    else if (f === 'relances') v = Array.isArray(v) ? v : [];
     else if (['cree', 'echeance', 'paye_le'].includes(f)) v = v || null;
     else v = v ?? null;
     row[f] = v;
@@ -662,6 +689,7 @@ function render() {
   const delays = paidD.filter(d => d.cree && d.paye_le).map(d => (new Date(d.paye_le) - new Date(d.cree)) / 86400000);
   $('k-delay').textContent = delays.length ? Math.round(delays.reduce((a, b) => a + b, 0) / delays.length) + ' j' : '-';
 
+  renderProspection();
   renderTime();
   renderNetChart();
   renderPipeline();
@@ -934,6 +962,64 @@ function renderNetChart() {
     data.map(d => `<tr><td>${d.label}</td><td class="num">${eur(d.paid)}</td><td class="num">${eur(d.netPaid)}</td><td class="num">${eur(d.netPlanned)}</td></tr>`).join('');
 }
 
+/* ---------- Prospection ---------- */
+let prospPeriod = 'all';
+const isProspect = (d) => d.type !== 'Montage YouTube';
+const relancesOf = (d) => d.relances || [];
+const lastTouch = (d) => relancesOf(d).slice(-1)[0] || d.cree;
+const daysSince = (day) => day ? Math.floor((new Date(todayStr() + 'T00:00') - new Date(day + 'T00:00')) / 86400000) : null;
+function resizeRelances(list, n) {
+  const out = [...(list || [])].sort();
+  while (out.length > n) out.pop();
+  while (out.length < n) out.push(todayStr());
+  return out;
+}
+function relTag(d) {
+  const n = relancesOf(d).length;
+  if (!n && !OPEN.includes(d.statut)) return '';
+  const ds = daysSince(lastTouch(d));
+  const stale = OPEN.includes(d.statut) && ds != null && ds >= RELANCE_AFTER;
+  const txt = n ? n + ' relance' + (n > 1 ? 's' : '') + (relancesOf(d).length ? ', dernière ' + fmtDate(relancesOf(d).slice(-1)[0]) : '') : 'pas encore relancé';
+  return `<div class="muted" style="font-size:12px;margin-top:2px">${txt}${stale ? ` <span class="late">à relancer (${ds} j)</span>` : ''}</div>`;
+}
+function inPeriod(day, period) {
+  if (!day) return false;
+  if (period === 'all') return true;
+  if (period === 'month') return monthKey(day) === monthKey(todayStr());
+  return weekKey(new Date(day + 'T00:00')) === weekKey(new Date());
+}
+function renderProspection() {
+  const P = prospPeriod, all = state.dossiers.filter(isProspect);
+  const contacted = all.filter(d => inPeriod(d.cree, P));
+  const won = contacted.filter(d => WON.includes(d.statut));
+  const open = contacted.filter(d => OPEN.includes(d.statut));
+  const lost = contacted.filter(d => d.statut === 'Perdu');
+  const relInP = all.reduce((s, d) => s + relancesOf(d).filter(x => inPeriod(x, P)).length, 0);
+  const relOfContacted = contacted.reduce((s, d) => s + relancesOf(d).length, 0);
+  const pl = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+  const per = { all: 'au total', month: 'ce mois', week: 'cette semaine' }[P];
+  $('p-contact').textContent = contacted.length;
+  $('p-contact-h').textContent = pl(open.length, 'en cours') + ', ' + pl(lost.length, 'perdu');
+  $('p-rel').textContent = relInP;
+  $('p-rel-h').textContent = contacted.length ? 'moy. ' + (relOfContacted / contacted.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' par prospect contacté ' + per : 'aucun prospect ' + per;
+  $('p-won').textContent = won.length;
+  const relWon = won.reduce((s, d) => s + relancesOf(d).length, 0);
+  $('p-won-h').textContent = won.length ? 'moy. ' + (relWon / won.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' relance(s) avant de signer' : 'pas encore de client ' + per;
+  $('p-conv').textContent = contacted.length ? pct(won.length / contacted.length) : '-';
+  $('p-conv-h').textContent = contacted.length ? won.length + ' client' + (won.length > 1 ? 's' : '') + ' sur ' + contacted.length + ' contacté' + (contacted.length > 1 ? 's' : '') : '';
+  const todo = all.filter(d => OPEN.includes(d.statut) && (daysSince(lastTouch(d)) ?? 0) >= RELANCE_AFTER);
+  $('p-todo').innerHTML = todo.length ? `<span class="late">${pl(todo.length, 'prospect')} sans nouvelles depuis ${RELANCE_AFTER} jours ou plus</span> : ${todo.slice(0, 6).map(d => esc(d.client)).join(', ')}${todo.length > 6 ? '...' : ''}` : 'Aucun prospect en attente de relance.';
+  // Par source
+  const src = {};
+  contacted.forEach(d => { const k = d.source || 'Non renseignée'; src[k] = src[k] || { n: 0, w: 0, r: 0 }; src[k].n++; src[k].r += relancesOf(d).length; if (WON.includes(d.statut)) src[k].w++; });
+  $('p-src').innerHTML = '<tr><th>Source</th><th class="num">Contactés</th><th class="num">Relances</th><th class="num">Clients</th><th class="num">Conversion</th></tr>' +
+    (Object.entries(src).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${v.r}</td><td class="num">${v.w}</td><td class="num">${pct(v.w / v.n)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun prospect sur la période.</td></tr>');
+  // Conversion selon le nombre de relances
+  const buckets = [['0', d => relancesOf(d).length === 0], ['1', d => relancesOf(d).length === 1], ['2', d => relancesOf(d).length === 2], ['3 et +', d => relancesOf(d).length >= 3]];
+  $('p-relt').innerHTML = '<tr><th>Relances</th><th class="num">Prospects</th><th class="num">Clients</th><th class="num">Conversion</th></tr>' +
+    buckets.map(([k, f]) => { const l = contacted.filter(f), w = l.filter(d => WON.includes(d.statut)).length; return `<tr><td>${k}</td><td class="num">${l.length}</td><td class="num">${w}</td><td class="num">${l.length ? pct(w / l.length) : '-'}</td></tr>`; }).join('');
+}
+
 function renderPipeline() {
   const rows = STATUTS.map(st => {
     const list = state.dossiers.filter(d => d.statut === st);
@@ -967,7 +1053,7 @@ function renderRows() {
     const amount = d.montant ? (d.devise === 'USD' ? `${(+d.montant).toLocaleString('fr-FR')} $ <span class="muted">(${eur(toEur(d))})</span>` : eur(d.montant)) : '<span class="muted">-</span>';
     const h = hoursOf(d);
     return `<tr>
-      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
+      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}${relTag(d)}</td>
       <td class="muted ${d.type ? '' : 'blank'}" data-label="Type">${esc(d.type)}</td>
       <td class="${d.offre ? '' : 'blank'}" data-label="Offre">${esc(d.offre)}</td>
       <td data-label="Statut"><select data-status="${d.id}" aria-label="Statut">${STATUTS.map(s => `<option ${s === d.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
@@ -975,7 +1061,7 @@ function renderRows() {
       <td class="num ${h ? '' : 'blank'}" data-label="Temps">${h ? fmtH(h) : ''}</td>
       <td class="${d.echeance ? '' : 'blank'}" data-label="Échéance">${fmtDate(d.echeance)} ${isLate ? '<span class="late">! en retard</span>' : ''}</td>
       <td class="${d.action ? '' : 'blank'}" data-label="Prochaine action">${esc(d.action)}</td>
-      <td class="row-actions" style="white-space:nowrap"><button class="btn small" data-edit="${d.id}">Modifier</button> <button class="btn small danger" data-del="${d.id}" aria-label="Supprimer">✕</button></td>
+      <td class="row-actions" style="white-space:nowrap">${OPEN.includes(d.statut) ? `<button class="btn small" data-rel="${d.id}" title="Noter une relance faite aujourd'hui">+1 relance</button> ` : ''}<button class="btn small" data-edit="${d.id}">Modifier</button> <button class="btn small danger" data-del="${d.id}" aria-label="Supprimer">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -992,7 +1078,8 @@ function openForm(d) {
   $('dlg-title').textContent = d ? 'Modifier le dossier' : 'Nouveau dossier';
   form.reset();
   const v = d || { devise: 'EUR', statut: 'Prospect', cree: todayStr() };
-  FIELDS.filter(f => f !== 'recurrent').forEach(f => { if (v[f] != null) form[f].value = v[f]; });
+  FIELDS.filter(f => !['recurrent', 'relances'].includes(f)).forEach(f => { if (v[f] != null) form[f].value = v[f]; });
+  form.relances.value = (v.relances || []).length || '';
   form.recurrent.checked = !!v.recurrent;
   $('dlg').returnValue = '';
   $('dlg').showModal();
@@ -1001,6 +1088,7 @@ $('dlg').addEventListener('close', async () => {
   if ($('dlg').returnValue !== 'save') return;
   const fd = Object.fromEntries(new FormData(form));
   fd.recurrent = form.recurrent.checked;
+  fd.relances = resizeRelances(editingId ? state.dossiers.find(d => d.id === editingId).relances : [], +fd.relances || 0);
   if (fd.statut === 'Payé' && !fd.paye_le) fd.paye_le = todayStr();
   const row = cleanRow(fd);
   try {
@@ -1018,8 +1106,13 @@ $('dlg').addEventListener('close', async () => {
 /* ---------- Événements ---------- */
 $('btn-add').onclick = () => openForm(null);
 $('rows').addEventListener('click', async e => {
-  const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  const ed = e.target.dataset.edit, del = e.target.dataset.del, rel = e.target.dataset.rel;
   if (ed) openForm(state.dossiers.find(d => d.id === ed));
+  if (rel) {
+    const d = state.dossiers.find(x => x.id === rel);
+    const relances = [...(d.relances || []), todayStr()].sort();
+    try { const [saved] = await run(sb.from('dossiers').update({ relances }).eq('id', rel).select(), 'relance notée'); Object.assign(d, saved); render(); } catch {}
+  }
   if (del) {
     const d = state.dossiers.find(x => x.id === del);
     if (!confirm('Supprimer le dossier « ' + d.client + ' » ?')) return;
@@ -1035,6 +1128,9 @@ $('rows').addEventListener('change', async e => {
   try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select()); Object.assign(d, saved); render(); } catch { e.target.value = d.statut; }
 });
 ['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
+['all', 'month', 'week'].forEach(k => $('pp-' + k).onclick = () => {
+  prospPeriod = k; ['all', 'month', 'week'].forEach(x => $('pp-' + x).classList.toggle('on', x === k)); renderProspection();
+});
 $('tp-week').onclick = () => { timePeriod = 'week'; $('tp-week').classList.add('on'); $('tp-month').classList.remove('on'); renderTime(); };
 $('tp-month').onclick = () => { timePeriod = 'month'; $('tp-month').classList.add('on'); $('tp-week').classList.remove('on'); renderTime(); };
 $('g-days').addEventListener('click', e => {
