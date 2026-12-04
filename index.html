@@ -199,6 +199,27 @@
   .time-tiles.three { grid-template-columns: repeat(3, 1fr); }
   .act-row .h { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
 
+  /* CRM */
+  #view-crm .card { min-width: 0; overflow: hidden; }
+  .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+  .crm-col { background: var(--page); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 160px; display: flex; flex-direction: column; gap: 8px; }
+  .crm-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .crm-col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 2px 2px 4px; border-bottom: 3px solid var(--stage, var(--axis)); }
+  .crm-col-head h3 { font-size: 13px; }
+  .crm-col-head .muted { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crm-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 13px; cursor: pointer; }
+  .crm-card[draggable=true] { cursor: grab; }
+  .crm-card.dragging { opacity: 0.4; }
+  .crm-card .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .crm-card .amt { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .crm-card .act { color: var(--text-2); font-size: 12px; margin: 4px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .crm-card .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+  .crm-card select, #crm-table select { font-size: 12px; padding: 2px 4px; }
+  .crm-empty { color: var(--text-2); font-size: 12px; text-align: center; padding: 14px 4px; }
+  #crm-table tbody tr { cursor: pointer; }
+  #crm-table tbody tr:hover { background: var(--page); }
+  .stage-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--stage); }
+
   @media (max-width: 900px) {
     .kpis, .time-tiles { grid-template-columns: repeat(2, 1fr); }
     .two, .hero, .grid2 { grid-template-columns: 1fr; }
@@ -239,6 +260,9 @@
     #dossiers-table td.blank { display: none; }
     #dossiers-table td.empty { display: block; text-align: center; }
     #dossiers-table td.empty::before { content: none; }
+    .crm-board { grid-auto-columns: 78vw; scroll-snap-type: x mandatory; }
+    .crm-col { scroll-snap-align: start; }
+    .crm-card select, #crm-table select { min-height: 34px; }
   }
   @media (display-mode: standalone) { #btn-install { display: none !important; } }
 </style>
@@ -276,6 +300,7 @@
 
   <nav class="tabs" role="tablist">
     <button id="tab-pro" class="on" role="tab">💼 Pro</button>
+    <button id="tab-crm" role="tab">🗂️ CRM</button>
     <button id="tab-perso" role="tab">🌿 Perso</button>
   </nav>
 
@@ -312,6 +337,35 @@
         <div id="g-acts" style="margin-top:6px"></div>
       </section>
     </div>
+  </div>
+
+  <!-- ================= CRM ================= -->
+  <div id="view-crm" hidden>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>🗂️ Suivi des dossiers</h2>
+          <div class="sub" id="crm-sub"></div>
+        </div>
+        <div class="seg" role="tablist">
+          <button id="crm-v-kanban" class="on" role="tab">Kanban</button>
+          <button id="crm-v-list" role="tab">Liste</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="crm-search" placeholder="Rechercher un client, une action...">
+        <select id="crm-type"><option value="">Tous les types</option></select>
+        <label class="muted" style="font-size:13px"><input type="checkbox" id="crm-lost"> Afficher les perdus</label>
+      </div>
+      <div id="crm-kanban" class="crm-board"></div>
+      <div id="crm-list" class="table-scroll" hidden>
+        <table id="crm-table">
+          <thead><tr><th>Client</th><th>Étape</th><th>Type</th><th class="num">Montant</th><th>Dernier contact</th><th>Prochaine action</th><th>Échéance</th></tr></thead>
+          <tbody id="crm-rows"></tbody>
+        </table>
+      </div>
+      <p class="sub" id="crm-hint" style="margin-top:10px">Glisse une carte d'une colonne à l'autre (ou change l'étape dans la carte). Clique sur une carte pour la modifier.</p>
+    </section>
   </div>
 
   <!-- ================= PRO ================= -->
@@ -694,6 +748,7 @@ function render() {
   renderNetChart();
   renderPipeline();
   renderRows();
+  renderCrm();
   renderPerso();
 }
 
@@ -1138,16 +1193,117 @@ $('g-days').addEventListener('click', e => {
   gDays = n; $('g-days').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target)); renderPerso();
 });
 
-// Onglets Pro / Perso (le choix est mémorisé sur l'appareil)
-function showTab(t) {
-  localStorage.setItem('d2f-tab', t);
-  $('view-pro').hidden = t !== 'pro'; $('view-perso').hidden = t !== 'perso';
-  $('tab-pro').classList.toggle('on', t === 'pro'); $('tab-perso').classList.toggle('on', t === 'perso');
-  $('btn-add').hidden = t !== 'pro';
+/* ---------- CRM (kanban / liste) ---------- */
+// Étapes du CRM : regroupent les statuts existants, pour que le reste du tableau reste cohérent.
+const CRM_STAGES = [
+  { key: 'prospect', name: 'Prospect', statuts: ['Prospect'], set: 'Prospect', color: 'var(--axis)' },
+  { key: 'devis', name: 'Devis envoyé', statuts: ['Devis envoyé'], set: 'Devis envoyé', color: 'var(--warning)' },
+  { key: 'cours', name: 'En cours', statuts: ['Signé', 'En production'], set: 'Signé', color: 'var(--series-1)' },
+  { key: 'livre', name: 'Livré, à encaisser', statuts: ['Livré'], set: 'Livré', color: 'var(--series-2)' },
+  { key: 'paye', name: 'Payé', statuts: ['Payé'], set: 'Payé', color: 'var(--good)' },
+  { key: 'perdu', name: 'Perdu', statuts: ['Perdu'], set: 'Perdu', color: 'var(--critical)' },
+];
+let crmView = localStorage.getItem('d2f-crm-view') === 'list' ? 'list' : 'kanban';
+const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
+const stageSelect = (d) => `<select data-stage="${d.id}" aria-label="Étape">${CRM_STAGES.map(s => `<option value="${s.key}" ${s === stageOf(d) ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`;
+const amountShort = (d) => !+d.montant ? '' : d.devise === 'USD' ? (+d.montant).toLocaleString('fr-FR') + ' $' : eur(d.montant);
+
+function crmList() {
+  const q = $('crm-search').value.trim().toLowerCase(), ft = $('crm-type').value, lost = $('crm-lost').checked;
+  return state.dossiers
+    .filter(d => !q || [d.client, d.offre, d.action, d.notes].join(' ').toLowerCase().includes(q))
+    .filter(d => !ft || d.type === ft)
+    .filter(d => lost || d.statut !== 'Perdu');
 }
-$('tab-pro').onclick = () => showTab('pro');
-$('tab-perso').onclick = () => showTab('perso');
-showTab(localStorage.getItem('d2f-tab') === 'perso' ? 'perso' : 'pro');
+function crmSort(a, b) {
+  if (a.statut === 'Payé' && b.statut === 'Payé') return (b.paye_le || '').localeCompare(a.paye_le || '');
+  return (a.echeance || '9999').localeCompare(b.echeance || '9999') || a.client.localeCompare(b.client);
+}
+function lateTag(d) {
+  return d.echeance && d.echeance < todayStr() && !['Payé', 'Perdu'].includes(d.statut) ? ' <span class="late">en retard</span>' : '';
+}
+function renderCrm() {
+  const list = crmList();
+  const stages = CRM_STAGES.filter(s => s.key !== 'perdu' || $('crm-lost').checked);
+  const open = state.dossiers.filter(d => !['Payé', 'Perdu'].includes(d.statut));
+  $('crm-sub').textContent = open.length + ' dossier' + (open.length > 1 ? 's' : '') + ' ouvert' + (open.length > 1 ? 's' : '') + ', ' + eur(open.reduce((s, d) => s + toEur(d), 0)) + ' en jeu';
+  $('crm-kanban').hidden = crmView !== 'kanban'; $('crm-list').hidden = crmView !== 'list';
+  $('crm-v-kanban').classList.toggle('on', crmView === 'kanban'); $('crm-v-list').classList.toggle('on', crmView === 'list');
+  $('crm-hint').textContent = crmView === 'kanban'
+    ? 'Glisse une carte d\'une colonne à l\'autre (ou change l\'étape dans la carte). Clique sur une carte pour la modifier.'
+    : 'Change l\'étape directement dans la liste. Clique sur une ligne pour modifier le dossier.';
+
+  if (crmView === 'kanban') {
+    $('crm-kanban').innerHTML = stages.map(st => {
+      const cards = list.filter(d => stageOf(d) === st).sort(crmSort);
+      const total = cards.reduce((s, d) => s + toEur(d), 0);
+      return `<div class="crm-col" data-col="${st.key}" style="--stage:${st.color}">
+        <div class="crm-col-head"><h3>${st.name} <span class="muted">${cards.length}</span></h3><span class="muted">${total ? eur(total) : ''}</span></div>
+        ${cards.map(d => `<div class="crm-card" draggable="true" data-open="${d.id}">
+          <div class="top"><strong>${esc(d.client)}</strong><span class="amt">${amountShort(d)}</span></div>
+          <div class="muted" style="font-size:12px">${esc(d.type || '')}${d.statut !== st.set || st.statuts.length > 1 ? ' · ' + esc(d.statut) : ''}${d.recurrent ? ' · récurrent' : ''}</div>
+          ${d.action ? `<div class="act">${esc(d.action)}</div>` : ''}
+          ${relTag(d)}
+          <div class="foot"><span class="muted">${d.echeance ? fmtDate(d.echeance) : ''}${lateTag(d)}</span>${stageSelect(d)}</div>
+        </div>`).join('') || '<div class="crm-empty">Rien ici</div>'}
+      </div>`;
+    }).join('');
+  } else {
+    const rows = [...list].sort((a, b) => CRM_STAGES.indexOf(stageOf(a)) - CRM_STAGES.indexOf(stageOf(b)) || crmSort(a, b));
+    $('crm-rows').innerHTML = rows.map(d => `<tr data-open="${d.id}">
+      <td><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
+      <td style="white-space:nowrap"><span class="stage-dot" style="--stage:${stageOf(d).color}"></span>${stageSelect(d)}</td>
+      <td class="muted">${esc(d.type || '')}</td>
+      <td class="num">${amountShort(d) || '<span class="muted">-</span>'}</td>
+      <td class="muted" style="white-space:nowrap">${fmtDate(lastTouch(d))}</td>
+      <td>${esc(d.action || '')}</td>
+      <td style="white-space:nowrap">${fmtDate(d.echeance)}${lateTag(d)}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty">Aucun dossier ne correspond.</td></tr>';
+  }
+}
+async function moveToStage(id, key) {
+  const d = state.dossiers.find(x => x.id === id), st = CRM_STAGES.find(s => s.key === key);
+  if (!d || !st || st.statuts.includes(d.statut)) return renderCrm();
+  const patch = { statut: st.set };
+  if (patch.statut === 'Payé' && !d.paye_le) patch.paye_le = todayStr();
+  try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select(), d.client + ' : ' + st.name); Object.assign(d, saved); } catch {}
+  render();
+}
+$('crm-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
+['crm-search', 'crm-type', 'crm-lost'].forEach(id => $(id).addEventListener('input', renderCrm));
+[['kanban', 'crm-v-kanban'], ['list', 'crm-v-list']].forEach(([v, id]) => $(id).onclick = () => { crmView = v; localStorage.setItem('d2f-crm-view', v); renderCrm(); });
+$('view-crm').addEventListener('click', e => {
+  if (e.target.closest('select')) return;
+  const el = e.target.closest('[data-open]');
+  if (el) openForm(state.dossiers.find(d => d.id === el.dataset.open));
+});
+$('view-crm').addEventListener('change', e => { if (e.target.dataset.stage) moveToStage(e.target.dataset.stage, e.target.value); });
+const board = $('crm-kanban');
+board.addEventListener('dragstart', e => {
+  const c = e.target.closest('.crm-card'); if (!c) return;
+  e.dataTransfer.setData('text/plain', c.dataset.open); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging');
+});
+board.addEventListener('dragend', e => { e.target.closest('.crm-card')?.classList.remove('dragging'); board.querySelectorAll('.over').forEach(x => x.classList.remove('over')); });
+board.addEventListener('dragover', e => {
+  const col = e.target.closest('.crm-col'); if (!col) return;
+  e.preventDefault(); board.querySelectorAll('.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over');
+});
+board.addEventListener('drop', e => {
+  const col = e.target.closest('.crm-col'); if (!col) return;
+  e.preventDefault(); col.classList.remove('over');
+  moveToStage(e.dataTransfer.getData('text/plain'), col.dataset.col);
+});
+
+// Onglets Pro / CRM / Perso (le choix est mémorisé sur l'appareil)
+const TABS = ['pro', 'crm', 'perso'];
+function showTab(t) {
+  if (!TABS.includes(t)) t = 'pro';
+  localStorage.setItem('d2f-tab', t);
+  TABS.forEach(x => { $('view-' + x).hidden = x !== t; $('tab-' + x).classList.toggle('on', x === t); });
+  $('btn-add').hidden = t === 'perso';
+}
+TABS.forEach(x => $('tab-' + x).onclick = () => showTab(x));
+showTab(localStorage.getItem('d2f-tab'));
 
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd' };
 const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
