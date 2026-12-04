@@ -1,6 +1,6 @@
 // Service worker: met l'app en cache pour qu'elle s'ouvre même avec un réseau faible.
 // VERSION est remplacée automatiquement à chaque mise en ligne (deploy_dashboard.py).
-const VERSION = 'pilotage-20261204-0843';
+const VERSION = 'pilotage-20261204-0856';
 const ASSETS = [
   './',
   './index.html',

@@ -199,6 +199,10 @@
   .time-tiles.three { grid-template-columns: repeat(3, 1fr); }
   .act-row .h { font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
 
+  /* Liens extraits des notes */
+  .links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .links a { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--chip); color: var(--accent); text-decoration: none; font-weight: 600; }
+  .links a:hover { text-decoration: underline; }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -558,7 +562,8 @@
       <label>Payé le<input type="date" name="paye_le"></label>
       <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, déplacements..."></label>
       <label class="full">Prochaine action<input name="action" placeholder="Relancer, envoyer le devis, tournage..."></label>
-      <label class="full">Notes<textarea name="notes" rows="3"></textarea></label>
+      <div class="full" id="dlg-links"></div>
+      <label class="full">Notes<textarea name="notes" rows="5"></textarea></label>
       <label class="check full"><input type="checkbox" name="recurrent"> Client récurrent (mission régulière)</label>
     </div>
     <div class="actions" style="justify-content:flex-end">
@@ -580,6 +585,20 @@ const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
 const OPEN = ['Prospect', 'Devis envoyé'];
 const LEAD = 'À contacter';                             // lead pas encore contacté : hors stats, sans date de premier contact
+// Liens cliquables tirés des notes (URLs + ligne « Tél : »)
+function linksOf(d) {
+  const t = d.notes || '', out = [], seen = new Set();
+  (t.match(/https?:\/\/[^\s<>"]+/g) || []).forEach(u => {
+    u = u.replace(/[.,;)]+$/, '');
+    if (seen.has(u)) return; seen.add(u);
+    const l = /instagram\.com/i.test(u) ? 'Instagram' : /google\.[a-z.]+\/maps|maps\.google|goo\.gl\/maps|maps\.app/i.test(u) ? 'Maps' : /facebook\.com/i.test(u) ? 'Facebook' : 'Site';
+    out.push({ u, l });
+  });
+  const tel = t.match(/Tél\s*:\s*(\+?\d[\d .]{7,}\d)/);
+  if (tel) out.push({ u: 'tel:' + tel[1].replace(/[ .]/g, ''), l: 'Appeler' });
+  return out;
+}
+const linksHtml = (d) => { const L = linksOf(d); return L.length ? `<div class="links">${L.map(x => `<a href="${esc(x.u)}"${x.u.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"'}>${x.l}</a>`).join('')}</div>` : ''; };
 const withFirstContact = (d, patch) => { if (patch.statut && patch.statut !== LEAD && !d.cree) patch.cree = todayStr(); return patch; };              // prospect encore à convertir
 const RELANCE_AFTER = 3;                                // jours sans nouvelles avant de signaler « à relancer »
 const CATS = [
@@ -1122,7 +1141,7 @@ function renderRows() {
     const amount = d.montant ? (d.devise === 'USD' ? `${(+d.montant).toLocaleString('fr-FR')} $ <span class="muted">(${eur(toEur(d))})</span>` : eur(d.montant)) : '<span class="muted">-</span>';
     const h = hoursOf(d);
     return `<tr>
-      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}${relTag(d)}</td>
+      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}${relTag(d)}${linksHtml(d)}</td>
       <td class="muted ${d.type ? '' : 'blank'}" data-label="Type">${esc(d.type)}</td>
       <td class="${d.offre ? '' : 'blank'}" data-label="Offre">${esc(d.offre)}</td>
       <td data-label="Statut"><select data-status="${d.id}" aria-label="Statut">${STATUTS.map(s => `<option ${s === d.statut ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
@@ -1150,6 +1169,7 @@ function openForm(d) {
   FIELDS.filter(f => !['recurrent', 'relances'].includes(f)).forEach(f => { if (v[f] != null) form[f].value = v[f]; });
   form.relances.value = (v.relances || []).length || '';
   form.recurrent.checked = !!v.recurrent;
+  $('dlg-links').innerHTML = linksHtml(v);
   $('dlg').returnValue = '';
   $('dlg').showModal();
 }
@@ -1262,6 +1282,7 @@ function renderCrm() {
           <div class="top"><strong>${esc(d.client)}</strong><span class="amt">${amountShort(d)}</span></div>
           <div class="muted" style="font-size:12px">${esc(d.type || '')}${d.statut !== st.set || st.statuts.length > 1 ? ' · ' + esc(d.statut) : ''}${d.recurrent ? ' · récurrent' : ''}</div>
           ${d.action ? `<div class="act">${esc(d.action)}</div>` : ''}
+          ${linksHtml(d)}
           ${relTag(d)}
           <div class="foot"><span class="muted">${d.echeance ? fmtDate(d.echeance) : ''}${lateTag(d)}</span>${stageSelect(d)}</div>
         </div>`).join('') || '<div class="crm-empty">Rien ici</div>'}
@@ -1270,7 +1291,7 @@ function renderCrm() {
   } else {
     const rows = [...list].sort((a, b) => CRM_STAGES.indexOf(stageOf(a)) - CRM_STAGES.indexOf(stageOf(b)) || crmSort(a, b));
     $('crm-rows').innerHTML = rows.map(d => `<tr data-open="${d.id}" style="--stage:${stageOf(d).color}">
-      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}</td>
+      <td class="first"><strong>${esc(d.client)}</strong>${d.recurrent ? ' <span class="tag">récurrent</span>' : ''}${linksHtml(d)}</td>
       <td data-label="Étape" style="white-space:nowrap"><span class="stage-dot"></span>${stageSelect(d)}</td>
       <td class="muted ${d.type ? '' : 'blank'}" data-label="Type">${esc(d.type || '')}</td>
       <td class="num ${amountShort(d) ? '' : 'blank'}" data-label="Montant">${amountShort(d) || '<span class="muted">-</span>'}</td>
@@ -1292,7 +1313,7 @@ $('crm-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
 ['crm-search', 'crm-type', 'crm-lost'].forEach(id => $(id).addEventListener('input', renderCrm));
 [['kanban', 'crm-v-kanban'], ['list', 'crm-v-list']].forEach(([v, id]) => $(id).onclick = () => { crmView = v; localStorage.setItem('d2f-crm-view', v); renderCrm(); });
 $('view-crm').addEventListener('click', e => {
-  if (e.target.closest('select')) return;
+  if (e.target.closest('select, a')) return;
   const el = e.target.closest('[data-open]');
   if (el) openForm(state.dossiers.find(d => d.id === el.dataset.open));
 });
