@@ -155,6 +155,11 @@
   .paid { color: var(--good-text); font-weight: 600; }
   .empty { text-align: center; padding: 30px 10px; color: var(--text-2); }
   .table-scroll { overflow-x: auto; }
+  .sess-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0 4px; }
+  .sess-tools input { flex: 1 1 220px; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--grid); border-radius: 8px; background: transparent; color: var(--text); }
+  #sess-table td { white-space: nowrap; }
+  #sess-table td.p { white-space: normal; }
+  .sess-more { margin-top: 8px; font: inherit; font-size: 13px; padding: 8px 14px; border: 1px solid var(--grid); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; min-height: 40px; }
 
   /* Dialog */
   dialog { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); width: min(640px, 94vw); }
@@ -497,6 +502,11 @@
         <div class="proj-list" id="proj-list"></div>
       </div>
     </div>
+    <details class="data" id="sess-box"><summary>Relevés du timer, date par date</summary>
+      <div class="sess-tools"><input type="search" id="sess-q" placeholder="Filtrer par projet (ex. aviary, morodok)" aria-label="Filtrer les relevés par projet"><span class="sub" id="sess-sum"></span></div>
+      <div class="table-scroll"><table id="sess-table"></table></div>
+      <button type="button" class="sess-more" id="sess-more" hidden>Voir plus</button>
+    </details>
   </section>
 
   <div class="two">
@@ -805,6 +815,7 @@ function render() {
 
   renderProspection();
   renderTime();
+  renderSessions();
   renderNetChart();
   renderPipeline();
   renderRows();
@@ -1004,6 +1015,30 @@ function renderTime() {
     return `<div class="proj-row"><span>${esc(name)}${res}</span><span class="tag"><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:${cat.color}"></span>${cat.name}</span><span class="h">${fmtH(h)}</span></div>`;
   }).join('') : '<p class="sub">Aucune session ' + lbl + '. Ouvre DaVinci Resolve avec le tracker lancé.</p>';
 }
+
+// Relevés du timer : une ligne par session, la plus récente en premier, avec date et horaires
+let sessLimit = 60;
+function renderSessions() {
+  const q = ($('sess-q').value || '').trim().toLowerCase();
+  const list = state.sessions.filter(s => !q || String(s.project || '').toLowerCase().includes(q))
+    .slice().sort((a, b) => new Date(b.started_at) - new Date(a.started_at));
+  const tot = list.reduce((a, s) => a + (s.active_seconds || 0), 0) / 3600;
+  $('sess-sum').textContent = list.length + ' relevé' + (list.length > 1 ? 's' : '') + ', ' + fmtH(tot) + ' au total';
+  const day = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const hm = (d) => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
+  const src = { tracker: 'tracker', 'tracker-live': 'en cours', manuel: 'manuel' };
+  const dos = (id) => state.dossiers.find(d => d.id === id)?.client || '';
+  $('sess-table').innerHTML = '<tr><th>Date</th><th>Horaires</th><th>Projet</th><th>Catégorie</th><th class="num">Durée</th><th>Source</th></tr>' +
+    (list.length ? list.slice(0, sessLimit).map(s => {
+      const cat = CATS.find(c => c.key === s.category);
+      const res = s.research_seconds >= 60 ? ` <span class="sub">(dont ${fmtH(s.research_seconds / 3600)} rech.)</span>` : '';
+      const link = s.dossier_id && dos(s.dossier_id) ? `<br><span class="sub">${esc(dos(s.dossier_id))}</span>` : '';
+      return `<tr><td>${esc(day(s.started_at))}</td><td>${esc(hm(s.started_at))} à ${esc(hm(s.ended_at))}</td><td class="p">${esc(s.project || 'sans nom')}${link}</td><td>${esc(cat ? cat.name : s.category || '')}</td><td class="num">${fmtH((s.active_seconds || 0) / 3600)}${res}</td><td>${esc(src[s.source] || s.source || '')}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="sub">Aucun relevé' + (q ? ' pour ce filtre' : '') + '.</td></tr>');
+  $('sess-more').hidden = list.length <= sessLimit;
+}
+$('sess-q').addEventListener('input', () => { sessLimit = 60; renderSessions(); });
+$('sess-more').addEventListener('click', () => { sessLimit += 60; renderSessions(); });
 
 function roundedTop(x, y, w, h, r) {
   r = Math.min(r, h, w / 2);
