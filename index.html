@@ -760,7 +760,7 @@
       <label>Relances faites<input type="number" name="relances" min="0" step="1" placeholder="0"></label>
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
       <label>Payé le<input type="date" name="paye_le"></label>
-      <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, déplacements..."></label>
+      <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, pré-prod, déplacements..."><span id="dlg-tracked" style="font-size:12px"></span></label>
       <div class="full fin-fields" id="fin-fields" hidden>
         <div class="fin-title">Facturation et suivi client</div>
         <label>Acompte reçu (même devise)<input type="number" name="acompte" min="0" step="1" placeholder="30 à 50 % du devis"></label>
@@ -1566,6 +1566,8 @@ function openForm(d) {
   form.recurrent.checked = !!v.recurrent;
   $('dlg-links').innerHTML = linksHtml(v);
   $('fin-fields').hidden = !hasFin;
+  const tH = d ? trackedH(d.id) : 0;
+  $('dlg-tracked').textContent = tH ? 'Le timer compte déjà ' + fmtH(tH) + ' pour ce dossier (montage). Ajoute ici seulement le reste : tournage, pré-prod, déplacements.' : 'Le montage mesuré par le timer s\'ajoute tout seul : ne le ressaisis pas ici.';
   if (hasFin) FIN.forEach(f => { form[f].value = v[f] ?? ''; });
   $('dlg').returnValue = '';
   $('dlg').showModal();
@@ -1693,7 +1695,8 @@ function renderProfit() {
   if (!list.length) { $('profit-table').innerHTML = '<tr><td class="empty">Relie tes sessions de montage à tes dossiers (ou saisis les heures) pour voir leur rentabilité.</td></tr>'; return; }
   $('profit-table').innerHTML = '<tr><th>Dossier</th><th class="num">Montant</th><th class="num">Heures</th><th class="num">€ / h</th><th class="num">Prix au plancher</th></tr>' +
     list.map(({ d, h, e, ph }) => { const c = ph >= floor ? 'lvl-good' : ph >= floor * 0.7 ? 'lvl-warn' : 'lvl-bad';
-      return `<tr data-edit="${d.id}" style="cursor:pointer"><td>${esc(d.client)}</td><td class="num">${eur(e)}</td><td class="num">${fmtH(h)}</td><td class="num ${c}">${Math.round(ph)} €</td><td class="num">${eur(h * floor)}</td></tr>`; }).join('');
+      const tH = trackedH(d.id);
+      return `<tr data-edit="${d.id}" style="cursor:pointer"><td>${esc(d.client)}</td><td class="num">${eur(e)}</td><td class="num" title="${fmtH(tH)} du timer + ${fmtH(+d.heures || 0)} saisies">${fmtH(h)}<div class="muted" style="font-size:11px">timer ${fmtH(tH)} + saisi ${fmtH(+d.heures || 0)}</div></td><td class="num ${c}">${Math.round(ph)} €</td><td class="num">${eur(h * floor)}</td></tr>`; }).join('');
 }
 function nextUrssaf() {
   const t = new Date(todayStr() + 'T00:00'), y = t.getFullYear(), m = t.getMonth();
