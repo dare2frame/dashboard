@@ -36,7 +36,7 @@
     --chip: #efefef;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme=light]) {
       color-scheme: dark;
       --page: #0b0b0b;
       --surface: #191919;
@@ -54,6 +54,23 @@
       --chip: #2a2a2a;
     }
   }
+  :root[data-theme=dark] {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255,255,255,0.10);
+      --accent: #338ced;
+      --series-1: #338ced;
+      --series-1-soft: #1757ac;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --good-text: #53c556;
+      --chip: #2a2a2a;
+    }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
@@ -105,6 +122,7 @@
 
   .two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
   .two > .card { margin-bottom: 16px; }
+  .two > *, .hero > *, .grid2 > * { min-width: 0; }
 
   /* Temps de montage */
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -298,6 +316,51 @@
     #crm-table td.empty { display: block; text-align: center; }
     #crm-table .stage-dot { display: none; }
   }
+  [hidden] { display: none !important; }
+  /* Barre du pouce (téléphone), menu, toast, choix en un tap */
+  .thumb { display: none; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30;
+    display: flex; align-items: center; gap: 12px; background: var(--text); color: var(--page); border-radius: 12px;
+    padding: 10px 10px 10px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: calc(100vw - 24px); font-size: 14px; }
+  .toast button { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 700; min-height: 40px; padding: 0 10px; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .toast button { color: #1757ac; } }
+  :root[data-theme=dark] .toast button { color: #1757ac; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 6px; min-width: 240px; display: grid; gap: 2px; }
+  .menu > button { text-align: left; border: 0; background: none; color: var(--text); font: inherit; padding: 10px 12px; border-radius: 8px; min-height: 44px; cursor: pointer; }
+  .menu > button:hover { background: var(--chip); }
+  .menu .mlabel { font-size: 12px; color: var(--text-2); padding: 8px 12px 2px; }
+  .menu .seg { margin: 0 8px 6px; }
+  .menu .seg button { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips label { display: block; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips span { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer; }
+  .chips input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chipf { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-2); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 700px) {
+    .tabs { display: none; }
+    #btn-add { display: none; }
+    .thumb { display: flex; position: fixed; z-index: 25; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 6px; gap: 4px; }
+    .thumb button { flex: 1; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 600; min-height: 56px; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+    .thumb button b { font-size: 20px; line-height: 1; }
+    .thumb button.on { background: var(--chip); color: var(--text); }
+    .thumb button.plus { flex: 0 0 64px; background: var(--accent); color: #fff; font-size: 30px; font-weight: 400; }
+    .wrap { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
+    .toast { bottom: calc(86px + env(safe-area-inset-bottom)); left: 12px; right: 12px; transform: none; justify-content: space-between; max-width: none; }
+    header { flex-wrap: nowrap !important; align-items: flex-start !important; }
+    header .actions { width: auto !important; flex: none; }
+    .btn { min-height: 44px; }
+    .btn.small { min-height: 40px; }
+    .seg button { min-height: 40px; }
+    .chips span { min-height: 40px; }
+  }
   @media (display-mode: standalone) { #btn-install { display: none !important; } }
 </style>
 </head>
@@ -327,8 +390,17 @@
     </div>
     <div class="actions">
       <button class="btn primary" id="btn-add">+ Nouveau dossier</button>
-      <button class="btn" id="btn-install" hidden>Installer</button>
-      <button class="btn" id="btn-logout">Se déconnecter</button>
+      <div class="menu-wrap">
+        <button class="btn" id="btn-menu" aria-haspopup="true" aria-expanded="false" aria-label="Plus d'actions">⋯</button>
+        <div class="menu" id="menu" hidden role="menu">
+          <div class="mlabel">Thème</div>
+          <div class="seg" id="theme-seg"><button data-theme-set="auto">Auto</button><button data-theme-set="light">Clair</button><button data-theme-set="dark">Sombre</button></div>
+          <button id="btn-install" hidden role="menuitem">Installer l'appli</button>
+          <button id="m-export" role="menuitem">Exporter une sauvegarde</button>
+          <button id="m-settings" role="menuitem">Réglages</button>
+          <button id="btn-logout" role="menuitem">Se déconnecter</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -578,18 +650,27 @@
   </div><!-- /view-pro -->
 </div>
 
+<!-- Barre du pouce (téléphone) -->
+<nav class="thumb" id="thumb" aria-label="Navigation">
+  <button data-tab="pro"><b>💼</b>Pro</button>
+  <button data-tab="crm"><b>🗂️</b>CRM</button>
+  <button class="plus" id="thumb-add" aria-label="Nouveau dossier">+</button>
+  <button data-tab="perso"><b>🌿</b>Perso</button>
+</nav>
+<div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-txt"></span><button id="toast-undo">Annuler</button></div>
+
 <!-- Formulaire dossier -->
 <dialog id="dlg">
   <form method="dialog" id="form">
     <h2 id="dlg-title">Nouveau dossier</h2>
     <div class="grid-form">
       <label class="full">Client<input name="client" required></label>
-      <label>Type<select name="type"></select></label>
+      <div class="chipf full">Type<div class="chips" id="ch-type"></div></div>
       <label>Offre<input name="offre" placeholder="Vidéo cinématique, aftermovie, montage..."></label>
       <label>Montant<input type="number" name="montant" min="0" step="1"></label>
-      <label>Devise<select name="devise"><option>EUR</option><option>USD</option></select></label>
-      <label>Statut<select name="statut"></select></label>
-      <label>Source<select name="source"></select></label>
+      <div class="chipf">Devise<div class="chips" id="ch-devise"></div></div>
+      <div class="chipf full">Statut<div class="chips" id="ch-statut"></div></div>
+      <div class="chipf full">Source<div class="chips" id="ch-source"></div></div>
       <label>Premier contact le<input type="date" name="cree"></label>
       <label>Relances faites<input type="number" name="relances" min="0" step="1" placeholder="0"></label>
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
@@ -674,8 +755,119 @@ async function run(promise, okMsg = 'synchronisé') {
   return data;
 }
 
+/* ---------- Écritures fiables (leçons de la shotlist) ----------
+   Affichage immédiat, file d'attente gardée sur l'appareil si le réseau tombe, envoi champ par champ,
+   et « Annuler » pendant 6 s au lieu d'une boîte de confirmation. */
+const QKEY = 'd2f-queue', CKEY = 'd2f-cache';
+let queue = []; try { queue = JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch { queue = []; }
+const saveQueue = () => { try { localStorage.setItem(QKEY, JSON.stringify(queue)); } catch {} };
+function enqueue(op) {
+  if (op.t === 'up') {
+    const ins = queue.find(q => q.t === 'ins' && q.id === op.id);
+    const up = queue.find(q => q.t === 'up' && q.id === op.id);
+    if (ins) Object.assign(ins.row, op.patch); else if (up) Object.assign(up.patch, op.patch); else queue.push(op);
+  } else if (op.t === 'del') {
+    const hadIns = queue.some(q => q.t === 'ins' && q.id === op.id);
+    queue = queue.filter(q => q.id !== op.id);
+    if (!hadIns) queue.push(op);
+  } else queue.push(op);
+  saveQueue(); syncStatus();
+}
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+let netDown = false, retryT = null;
+const isNetErr = (e) => !navigator.onLine || /fetch|network|load failed|timeout/i.test((e && (e.message || e.details)) || '');
+let flushing = false;
+async function flush() {
+  if (flushing || !user) return; flushing = true;
+  try {
+    while (queue.length) {
+      if (!navigator.onLine) break;
+      const q = queue[0];
+      const res = q.t === 'ins' ? await sb.from('dossiers').insert(q.row)
+        : q.t === 'up' ? await sb.from('dossiers').update(q.patch).eq('id', q.id)
+        : await sb.from('dossiers').delete().eq('id', q.id);
+      if (res.error) {
+        if (isNetErr(res.error)) { netDown = true; break; }
+        queue.shift(); saveQueue();
+        setSync('erreur de synchro : ' + res.error.message + ' (modification non enregistrée)', true);
+        continue;
+      }
+      queue.shift(); saveQueue(); netDown = false;
+    }
+  } catch (e) { netDown = true; /* réseau coupé pendant l'envoi : on réessaiera */ }
+  flushing = false; syncStatus();
+  clearTimeout(retryT); if (queue.length) retryT = setTimeout(flush, 15000);
+}
+let lastSync = null;
+function syncStatus() {
+  if (!$('sync')) return;
+  const n = queue.length;
+  const off = !navigator.onLine || netDown;
+  if (n) setSync((off ? 'hors connexion' : 'envoi en cours') + ' : ' + n + ' modification' + (n > 1 ? 's' : '') + ' en attente' + (off ? ', envoi automatique au retour du réseau' : ''), off);
+  else if (!navigator.onLine) setSync('hors connexion' + (lastSync ? ' · données du ' + lastSync : ''), true);
+  else if (lastSync) setSync('à jour · ' + lastSync);
+}
+// Réapplique les modifications pas encore envoyées sur les données reçues du serveur
+function rebase(list) {
+  let out = list.slice();
+  for (const q of queue) {
+    if (q.t === 'ins') { if (!out.some(d => d.id === q.id)) out.push({ ...q.row, created_at: q.row.created_at || new Date().toISOString() }); }
+    else if (q.t === 'up') out = out.map(d => d.id === q.id ? { ...d, ...q.patch } : d);
+    else out = out.filter(d => d.id !== q.id);
+  }
+  if (pendingDel) out = out.filter(d => d.id !== pendingDel.id);
+  return out;
+}
+// Modifie un dossier tout de suite à l'écran, l'envoie, et propose « Annuler »
+function commit(d, patch, label) {
+  const prev = {}; Object.keys(patch).forEach(k => prev[k] = d[k] ?? null);
+  Object.assign(d, patch); enqueue({ t: 'up', id: d.id, patch }); render(); flush();
+  showToast(label, () => { Object.assign(d, prev); enqueue({ t: 'up', id: d.id, patch: prev }); render(); flush(); });
+}
+// Suppression différée : le dossier disparaît, et n'est effacé en base qu'après 6 s sans « Annuler »
+let pendingDel = null;
+function commitDel() {
+  if (!pendingDel) return;
+  clearTimeout(pendingDel.t); const id = pendingDel.id; pendingDel = null;
+  enqueue({ t: 'del', id }); flush();
+}
+function removeDossier(id) {
+  commitDel();
+  const d = state.dossiers.find(x => x.id === id); if (!d) return;
+  state.dossiers = state.dossiers.filter(x => x.id !== id); render();
+  pendingDel = { id, d, t: setTimeout(() => { commitDel(); hideToast(); }, 6000) };
+  showToast(d.client + ' : supprimé', () => { clearTimeout(pendingDel.t); state.dossiers.push(pendingDel.d); pendingDel = null; render(); });
+}
+let toastT = null, toastUndo = null;
+function showToast(text, undoFn) {
+  $('toast-txt').textContent = text; toastUndo = undoFn || null;
+  $('toast-undo').hidden = !undoFn; $('toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(hideToast, 6000);
+}
+function hideToast() { $('toast').hidden = true; toastUndo = null; }
+$('toast-undo').onclick = () => { const f = toastUndo; hideToast(); if (f) f(); };
+addEventListener('pagehide', commitDel);
+document.addEventListener('visibilitychange', () => { if (document.hidden) commitDel(); });
+addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); });
+addEventListener('offline', syncStatus);
+// Cache local : l'appli s'ouvre tout de suite, même sans réseau
+function saveCache() {
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
+}
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
+    if (!c || c.uid !== user.id) return false;
+    Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
+    lastSync = c.at; return true;
+  } catch { return false; }
+}
+
 async function loadAll() {
-  setSync('chargement...');
+  if (!navigator.onLine) { syncStatus(); return; }
+  await flush();
+  if (!lastSync) setSync('chargement...');
   const since = new Date(); since.setMonth(since.getMonth() - 13);
   const gSince = new Date(); gSince.setDate(gSince.getDate() - 100);
   const [d, s, t, g, a] = await Promise.all([
@@ -686,8 +878,9 @@ async function loadAll() {
     sb.from('garmin_activities').select('*').gte('day', ymd(gSince)).order('started_at', { ascending: false }),
   ]);
   const err = d.error || s.error || t.error;
-  if (err) { setSync('erreur de chargement : ' + err.message, true); return; }
-  state.dossiers = d.data;
+  if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
+  if (document.querySelector('#dlg[open]')) return; // ne pas bouger les données sous une fiche ouverte
+  state.dossiers = rebase(d.data);
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
   state.sessions = t.data;
   // Garmin : une erreur ici ne bloque pas l'onglet Pro
@@ -695,7 +888,8 @@ async function loadAll() {
   state.acts = a.error ? [] : a.data;
   state.garminErr = (g.error || a.error)?.message || '';
   syncSettingsInputs();
-  setSync('synchronisé à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+  lastSync = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
+  saveCache(); syncStatus();
   render();
 }
 
@@ -1231,7 +1425,8 @@ function renderRows() {
 /* ---------- Formulaire ---------- */
 function fillSelect(sel, items) { sel.innerHTML = items.map(i => `<option>${i}</option>`).join(''); }
 const form = $('form');
-fillSelect(form.type, TYPES); fillSelect(form.statut, STATUTS); fillSelect(form.source, SOURCES);
+const fillChips = (id, name, items) => { $(id).innerHTML = items.map(i => `<label><input type="radio" name="${name}" value="${esc(i)}"><span>${esc(i)}</span></label>`).join(''); };
+fillChips('ch-type', 'type', TYPES); fillChips('ch-statut', 'statut', STATUTS); fillChips('ch-source', 'source', SOURCES); fillChips('ch-devise', 'devise', ['EUR', 'USD']);
 $('filter-status').innerHTML += STATUTS.map(s => `<option>${s}</option>`).join('');
 $('filter-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
 
@@ -1239,7 +1434,8 @@ function openForm(d) {
   editingId = d ? d.id : null;
   $('dlg-title').textContent = d ? 'Modifier le dossier' : 'Nouveau dossier';
   form.reset();
-  const v = d || { devise: 'EUR', statut: 'Prospect', cree: todayStr() };
+  const last = JSON.parse(localStorage.getItem('d2f-last') || '{}');
+  const v = d || { devise: 'EUR', statut: 'Prospect', cree: todayStr(), type: last.type, source: last.source };
   FIELDS.filter(f => !['recurrent', 'relances'].includes(f)).forEach(f => { if (v[f] != null) form[f].value = v[f]; });
   form.relances.value = (v.relances || []).length || '';
   form.recurrent.checked = !!v.recurrent;
@@ -1256,16 +1452,21 @@ $('dlg').addEventListener('close', async () => {
   if (fd.statut === LEAD && !editingId) fd.cree = '';
   if (fd.statut !== LEAD && !fd.cree) fd.cree = todayStr();
   const row = cleanRow(fd);
-  try {
-    if (editingId) {
-      const [saved] = await run(sb.from('dossiers').update(row).eq('id', editingId).select());
-      state.dossiers = state.dossiers.map(d => d.id === editingId ? saved : d);
-    } else {
-      const [saved] = await run(sb.from('dossiers').insert(row).select());
-      state.dossiers.push(saved);
-    }
-    render();
-  } catch {}
+  if (editingId) {
+    const d = state.dossiers.find(x => x.id === editingId); if (!d) return;
+    // Seuls les champs modifiés partent en base : un autre appareil ou un script peut avoir changé le reste entre-temps.
+    const patch = {};
+    const nv = (v) => JSON.stringify(v === '' || v === undefined ? null : v);
+    FIELDS.forEach(f => { if (nv(row[f]) !== nv(d[f])) patch[f] = row[f]; });
+    if (Object.keys(patch).length) commit(d, patch, d.client + ' : modifié');
+  } else {
+    row.id = uuid();
+    localStorage.setItem('d2f-last', JSON.stringify({ type: row.type, source: row.source }));
+    state.dossiers.push({ ...row, created_at: new Date().toISOString() });
+    enqueue({ t: 'ins', id: row.id, row });
+    render(); flush();
+    showToast(row.client + ' : ajouté', () => { state.dossiers = state.dossiers.filter(x => x.id !== row.id); enqueue({ t: 'del', id: row.id }); render(); flush(); });
+  }
 });
 
 /* ---------- Événements ---------- */
@@ -1273,16 +1474,8 @@ $('btn-add').onclick = () => openForm(null);
 $('rows').addEventListener('click', async e => {
   const ed = e.target.dataset.edit, del = e.target.dataset.del, rel = e.target.dataset.rel;
   if (ed) openForm(state.dossiers.find(d => d.id === ed));
-  if (rel) {
-    const d = state.dossiers.find(x => x.id === rel);
-    const relances = [...(d.relances || []), todayStr()].sort();
-    try { const [saved] = await run(sb.from('dossiers').update({ relances }).eq('id', rel).select(), 'relance notée'); Object.assign(d, saved); render(); } catch {}
-  }
-  if (del) {
-    const d = state.dossiers.find(x => x.id === del);
-    if (!confirm('Supprimer le dossier « ' + d.client + ' » ?')) return;
-    try { await run(sb.from('dossiers').delete().eq('id', del)); state.dossiers = state.dossiers.filter(x => x.id !== del); render(); } catch {}
-  }
+  if (rel) quickAct(rel, 'rel');
+  if (del) removeDossier(del);
 });
 $('rows').addEventListener('change', async e => {
   const id = e.target.dataset.status;
@@ -1290,7 +1483,7 @@ $('rows').addEventListener('change', async e => {
   const d = state.dossiers.find(x => x.id === id);
   const patch = withFirstContact(d, { statut: e.target.value });
   if (patch.statut === 'Payé' && !d.paye_le) patch.paye_le = todayStr();
-  try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select()); Object.assign(d, saved); render(); } catch { e.target.value = d.statut; }
+  commit(d, patch, d.client + ' : ' + patch.statut);
 });
 ['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
 ['all', 'month', 'week'].forEach(k => $('pp-' + k).onclick = () => {
@@ -1347,9 +1540,8 @@ async function quickAct(id, act) {
   let patch, msg;
   if (act === 'contact') { patch = withFirstContact(d, { statut: 'Prospect' }); msg = d.client + ' : contacté'; }
   else if (act === 'rel') { patch = { relances: [...relancesOf(d), todayStr()].sort() }; msg = d.client + ' : relance notée'; }
-  else if (act === 'lost') { if (!confirm('Classer « ' + d.client + ' » en Perdu ?')) return; patch = { statut: 'Perdu' }; msg = d.client + ' : classé perdu'; }
-  try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select(), msg); Object.assign(d, saved); } catch {}
-  render();
+  else if (act === 'lost') { patch = { statut: 'Perdu' }; msg = d.client + ' : classé perdu'; }
+  commit(d, patch, msg);
 }
 const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
 const stageSelect = (d) => `<select data-stage="${d.id}" aria-label="Étape">${CRM_STAGES.map(s => `<option value="${s.key}" ${s === stageOf(d) ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`;
@@ -1418,8 +1610,7 @@ async function moveToStage(id, key) {
   if (!d || !st || st.statuts.includes(d.statut)) return renderCrm();
   const patch = withFirstContact(d, { statut: st.set });
   if (patch.statut === 'Payé' && !d.paye_le) patch.paye_le = todayStr();
-  try { const [saved] = await run(sb.from('dossiers').update(patch).eq('id', id).select(), d.client + ' : ' + st.name); Object.assign(d, saved); } catch {}
-  render();
+  commit(d, patch, d.client + ' : ' + st.name);
 }
 $('crm-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
 ['crm-search', 'crm-type', 'crm-lost'].forEach(id => $(id).addEventListener('input', renderCrm));
@@ -1456,9 +1647,29 @@ function showTab(t) {
   if (!TABS.includes(t)) t = 'pro';
   localStorage.setItem('d2f-tab', t);
   TABS.forEach(x => { $('view-' + x).hidden = x !== t; $('tab-' + x).classList.toggle('on', x === t); });
-  $('btn-add').hidden = t === 'perso';
+  document.querySelectorAll('#thumb [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'); });
+  $('btn-add').hidden = t === 'perso'; $('thumb-add').hidden = t === 'perso';
 }
 TABS.forEach(x => $('tab-' + x).onclick = () => showTab(x));
+$('thumb').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); } });
+$('thumb-add').onclick = () => openForm(null);
+// Menu « ⋯ » : actions rares
+const menu = $('menu'), menuBtn = $('btn-menu');
+const closeMenu = () => { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); };
+menuBtn.onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute('aria-expanded', String(!menu.hidden)); };
+document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#menu') && e.target !== menuBtn) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) closeMenu(); });
+$('m-export').onclick = () => { closeMenu(); $('btn-export').click(); };
+$('m-settings').onclick = () => { closeMenu(); showTab('pro'); const det = document.querySelector('details.settings'); det.open = true; det.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+// Thème : auto (suit l'appareil), clair ou sombre, mémorisé sur l'appareil
+function applyTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  localStorage.setItem('d2f-theme', t);
+  document.querySelectorAll('#theme-seg button').forEach(b => b.classList.toggle('on', b.dataset.themeSet === t));
+  if (typeof render === 'function' && user) render();
+}
+$('theme-seg').addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (b) applyTheme(b.dataset.themeSet); });
+applyTheme(localStorage.getItem('d2f-theme') || 'auto');
 showTab(localStorage.getItem('d2f-tab'));
 
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps' };
@@ -1499,6 +1710,7 @@ async function enter(session) {
   document.body.classList.remove('locked');
   // Nettoyage des données de l'ancienne version (mot de passe local)
   ['d2f-pilotage-v1', 'd2f-pilotage-v1-enc', 'd2f-pilotage-ban', 'd2f-pilotage-auth-local'].forEach(k => localStorage.removeItem(k));
+  if (loadCache()) { syncSettingsInputs(); render(); syncStatus(); }
   await loadAll();
 }
 $('login-form').addEventListener('submit', async e => {
@@ -1517,7 +1729,11 @@ $('login-form').addEventListener('submit', async e => {
   $('pw').value = '';
   enter(data.session);
 });
-$('btn-logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+$('btn-logout').onclick = async () => {
+  commitDel(); await flush();
+  if (queue.length && !confirm(queue.length + ' modification(s) pas encore envoyée(s) (hors connexion). Se déconnecter quand même ? Elles seront perdues.')) return;
+  await sb.auth.signOut(); localStorage.removeItem(CKEY); localStorage.removeItem(QKEY); location.reload();
+};
 sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') { document.body.classList.add('locked'); } });
 
 // Rafraîchit les données quand on revient sur l'app, et chaque minute si elle est visible
@@ -1538,6 +1754,7 @@ let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; $('btn-install').hidden = false; });
 $('btn-install').onclick = async () => {
   if (!installPrompt) return;
+  closeMenu();
   installPrompt.prompt();
   await installPrompt.userChoice;
   installPrompt = null;
