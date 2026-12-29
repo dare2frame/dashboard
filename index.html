@@ -495,7 +495,7 @@
       <div class="toolbar">
         <input type="search" id="crm-search" placeholder="Rechercher un client, une action...">
         <select id="crm-type"><option value="">Tous les types</option></select>
-        <label class="muted" style="font-size:13px"><input type="checkbox" id="crm-lost"> Afficher les perdus</label>
+        <label class="muted" style="font-size:13px"><input type="checkbox" id="crm-lost"> Afficher perdus et en veille</label>
       </div>
       <div id="crm-kanban" class="crm-board"></div>
       <div id="crm-list" class="table-scroll" hidden>
@@ -546,6 +546,7 @@
         <div class="sub" id="mo-res-t"></div>
         <div class="meter"><span id="mo-res-bar" style="width:0%"></span></div>
       </div>
+      <div class="alert warn" id="set-confirm" hidden></div>
       <div class="alert warn" id="fin-setup" hidden>Pour suivre les acomptes, les factures et les demandes de témoignage, il faut ajouter 6 colonnes à ta base (une commande SQL à lancer une fois dans Supabase). Demande-moi la marche à suivre.</div>
     </section>
 
@@ -592,7 +593,9 @@
     <div class="kpi"><div class="label">Taux horaire réel</div><div class="val" id="k-hour">-</div><div class="hint" id="k-hour-h"></div></div>
     <div class="kpi"><div class="label">Part de CA récurrent</div><div class="val" id="k-rec">-</div><div class="hint">3 derniers mois</div></div>
     <div class="kpi"><div class="label">Dossiers actifs</div><div class="val" id="k-active">-</div><div class="hint" id="k-active-h"></div></div>
-    <div class="kpi"><div class="label">Délai moyen de paiement</div><div class="val" id="k-delay">-</div><div class="hint">1er contact → paiement</div></div>
+    <div class="kpi"><div class="label">Du 1er contact au paiement</div><div class="val" id="k-delay">-</div><div class="hint" id="k-delay-h">durée moyenne d'une vente</div></div>
+    <div class="kpi"><div class="label">Délai de paiement</div><div class="val" id="k-pay">-</div><div class="hint" id="k-pay-h">de la facture au paiement</div></div>
+    <div class="kpi"><div class="label">Paiements en retard</div><div class="val" id="k-late">-</div><div class="hint" id="k-late-h"></div></div>
   </section>
   </details>
 
@@ -692,7 +695,7 @@
       <input type="search" id="search" placeholder="Rechercher un client, une offre...">
       <select id="filter-status"><option value="">Tous les statuts</option></select>
       <select id="filter-type"><option value="">Tous les types</option></select>
-      <label class="muted" style="font-size:13px"><input type="checkbox" id="hide-closed" checked> Masquer à contacter, payés et perdus</label>
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="hide-closed" checked> Masquer à contacter, payés, perdus et en veille</label>
     </div>
     <div class="table-scroll">
       <table id="dossiers-table">
@@ -769,6 +772,8 @@
         <label>Paiement attendu le<input type="date" name="paiement_du" placeholder="30 jours après la facture"></label>
         <label>Témoignage demandé le<input type="date" name="avis_le"></label>
         <label>Recontacté le<input type="date" name="recontact_le"></label>
+        <label class="eur-f" hidden>Acompte reçu en € (si payé en devise)<input type="number" name="acompte_eur" min="0" step="1"></label>
+        <label class="eur-f" hidden>Solde reçu en € (si payé en devise)<input type="number" name="recu_eur" min="0" step="1" placeholder="montant arrivé sur ton compte"></label>
       </div>
       <label class="full">Prochaine action<input name="action" placeholder="Relancer, envoyer le devis, tournage..."></label>
       <div class="full" id="dlg-links"></div>
@@ -785,7 +790,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
-const STATUTS = ['À contacter', 'Prospect', 'Devis envoyé', 'Signé', 'En production', 'Livré', 'Payé', 'Perdu'];
+const STATUTS = ['À contacter', 'Prospect', 'Devis envoyé', 'Signé', 'En production', 'Livré', 'Payé', 'Perdu', 'En veille'];
+const VEILLE = 'En veille';                             // gardé pour plus tard (ex. prospects du Cambodge) : hors pipeline, relances et alertes
+const CLOSED = ['Payé', 'Perdu', 'En veille', 'À contacter']; // jamais compté comme dossier actif ou en retard
 const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas encore encaissé
 const WON = ['Signé', 'En production', 'Livré', 'Payé'];
 const TYPES = ['Hôtel', 'Restaurant', 'Salle de sport', 'Studio pilates', 'Événement sportif', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
@@ -794,8 +801,9 @@ const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
 // Facturation et suivi client : colonnes ajoutées le 2026-12-29 (masquées tant que la base ne les a pas)
 const FIN = ['acompte', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'];
-let hasFin = false;
-const allFields = () => hasFin ? FIELDS.concat(FIN) : FIELDS;
+const EURF = ['acompte_eur', 'recu_eur'];               // montants réellement reçus en euros (dossiers en devise)
+let hasFin = false, hasEur = false;
+const allFields = () => FIELDS.concat(hasFin ? FIN : [], hasEur ? EURF : []);
 // Seuils 2026 des prestations de services (service-public.fr F21746 et F32353, vérifiés le 29/12/2026)
 const TVA_BASE = 37500, TVA_MAJ = 41250, MICRO = 83600;
 const OPEN = ['Prospect', 'Devis envoyé'];
@@ -952,7 +960,7 @@ addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); 
 addEventListener('offline', syncStatus);
 // Cache local : l'appli s'ouvre tout de suite, même sans réseau
 function saveCache() {
-  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
   catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
 }
 function loadCache() {
@@ -960,7 +968,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!c || c.uid !== user.id) return false;
     Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
-    lastSync = c.at; hasFin = !!c.hasFin; return true;
+    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; state.storedKeys = c.storedKeys || []; return true;
   } catch { return false; }
 }
 
@@ -980,9 +988,10 @@ async function loadAll() {
   const err = d.error || s.error || t.error;
   if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
   if (document.querySelector('#dlg[open]')) return; // ne pas bouger les données sous une fiche ouverte
-  if (d.data.length) hasFin = 'facture_le' in d.data[0];
+  if (d.data.length) { hasFin = 'facture_le' in d.data[0]; hasEur = 'recu_eur' in d.data[0]; }
   state.dossiers = rebase(d.data);
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
+  state.storedKeys = Object.keys(s.data?.data || {});
   state.sessions = t.data;
   // Garmin : une erreur ici ne bloque pas l'onglet Pro
   state.garmin = g.error ? [] : g.data;
@@ -999,7 +1008,7 @@ function cleanRow(fd) {
   allFields().forEach(f => {
     let v = fd[f];
     if (f === 'recurrent') v = !!v;
-    else if (['montant', 'heures', 'acompte'].includes(f)) v = v === '' || v == null ? null : +v;
+    else if (['montant', 'heures', 'acompte', 'acompte_eur', 'recu_eur'].includes(f)) v = v === '' || v == null ? null : +v;
     else if (f === 'relances') v = Array.isArray(v) ? v : [];
     else if (['cree', 'echeance', 'paye_le', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'].includes(f)) v = v || null;
     else v = v ?? null;
@@ -1015,14 +1024,16 @@ const toEur = (d) => (+d.montant || 0) * (d.devise === 'USD' ? +state.settings.u
 // Taux total prélevé sur l'encaissé : cotisations + formation pro (0,2 %) + versement libératoire si coché
 const totalRate = () => (+state.settings.rate || 0) + 0.2 + (state.settings.vl ? 2.2 : 0);
 const netOf = (brut) => brut * (1 - totalRate() / 100);
-const depEur = (d) => d.acompte_le ? (+d.acompte || 0) * (d.devise === 'USD' ? +state.settings.usd : 1) : 0;
+const depEur = (d) => !d.acompte_le ? 0 : d.acompte_eur != null ? +d.acompte_eur : (+d.acompte || 0) * (d.devise === 'USD' ? +state.settings.usd : 1);
 // Encaissements datés d'un dossier : l'acompte à sa date, puis le solde le jour du paiement
 function cashIn(d) {
   const out = [], dep = depEur(d);
   if (dep) out.push({ day: d.acompte_le, amt: dep });
-  if (d.statut === 'Payé' && d.paye_le) out.push({ day: d.paye_le, amt: Math.max(0, toEur(d) - dep) });
+  if (d.statut === 'Payé' && d.paye_le) out.push({ day: d.paye_le, amt: d.recu_eur != null ? +d.recu_eur : Math.max(0, toEur(d) - dep) });
   return out;
 }
+// Valeur en euros d'un dossier : ce qui a vraiment été reçu s'il est payé, sinon le devis converti
+const valEur = (d) => d.statut === 'Payé' ? cashIn(d).reduce((a, c) => a + c.amt, 0) || toEur(d) : toEur(d);
 const cashBetween = (from, to) => state.dossiers.reduce((s, d) => s + cashIn(d).filter(c => c.day >= from && c.day <= to).reduce((a, c) => a + c.amt, 0), 0);
 const cashMonth = (k) => state.dossiers.reduce((s, d) => s + cashIn(d).filter(c => monthKey(c.day) === k).reduce((a, c) => a + c.amt, 0), 0);
 const trackedH = (id) => state.sessions.filter(s => s.dossier_id === id).reduce((a, s) => a + s.active_seconds, 0) / 3600;
@@ -1090,10 +1101,13 @@ function render() {
   $('days-left').textContent = isFinite(days) ? Math.max(0, days) + ' j' : '-';
 
   const paidD = D.filter(d => d.statut === 'Payé');
-  const basket = paidD.length ? paidD.reduce((s, d) => s + toEur(d), 0) / paidD.length : 0;
+  const basket = paidD.length ? paidD.reduce((s, d) => s + valEur(d), 0) / paidD.length : 0;
+  // Sous 5 dossiers, un taux ou une moyenne ne veut pas dire grand-chose : on le signale
+  const few = (n) => n < 5 ? ' · peu de données (' + n + ')' : '';
   const netPerDeal = netOf(basket);
   $('needed').textContent = netPerDeal > 0 ? Math.ceil((S.goal + (+S.fixed || 0)) / netPerDeal) : '-';
-  $('needed').title = netPerDeal > 0 ? 'Avec un panier moyen de ' + eur(basket) : 'Renseigne des dossiers payés pour calculer';
+  $('needed').title = netPerDeal > 0 ? 'Avec un panier moyen de ' + eur(basket) + few(paidD.length) : 'Renseigne des dossiers payés pour calculer';
+  $('needed').style.opacity = paidD.length < 5 ? .55 : 1;
   $('hero-time').textContent = fmtH(timeBy('week', weekKey(new Date())).total);
 
   // KPI
@@ -1103,24 +1117,33 @@ function render() {
   $('k-pipe').textContent = eur(signed.reduce((s, d) => s + toEur(d), 0));
   $('k-pipe-h').textContent = signed.length + ' dossier' + (signed.length > 1 ? 's' : '');
   $('k-basket').textContent = paidD.length ? eur(basket) : '-';
-  $('k-basket-h').textContent = 'sur ' + paidD.length + ' dossier' + (paidD.length > 1 ? 's' : '') + ' payé' + (paidD.length > 1 ? 's' : '');
+  $('k-basket-h').textContent = 'sur ' + paidD.length + ' dossier' + (paidD.length > 1 ? 's' : '') + ' payé' + (paidD.length > 1 ? 's' : '') + few(paidD.length);
+  $('k-basket').style.opacity = paidD.length < 5 ? .55 : 1;
   const won = D.filter(d => WON.includes(d.statut)).length, lost = D.filter(d => d.statut === 'Perdu').length;
   $('k-conv').textContent = won + lost ? pct(won / (won + lost)) : '-';
-  $('k-conv-h').textContent = won + ' gagné' + (won > 1 ? 's' : '') + ', ' + lost + ' perdu' + (lost > 1 ? 's' : '');
+  $('k-conv-h').textContent = won + ' gagné' + (won > 1 ? 's' : '') + ', ' + lost + ' perdu' + (lost > 1 ? 's' : '') + few(won + lost);
+  $('k-conv').style.opacity = won + lost < 5 ? .55 : 1;
   const withH = paidD.filter(d => hoursOf(d) > 0);
   const hrs = withH.reduce((s, d) => s + hoursOf(d), 0);
-  $('k-hour').textContent = hrs ? eur(withH.reduce((s, d) => s + toEur(d), 0) / hrs) + '/h' : '-';
+  $('k-hour').textContent = hrs ? eur(withH.reduce((s, d) => s + valEur(d), 0) / hrs) + '/h' : '-';
   $('k-hour-h').textContent = hrs ? 'brut, sur ' + fmtH(hrs) + ' (dossiers payés)' : 'relie tes sessions de montage à tes dossiers';
   const last3 = [0, -1, -2].map(n => addMonths(cur, n));
   const p3 = paidD.filter(d => last3.includes(monthKey(d.paye_le)));
-  const tot3 = p3.reduce((s, d) => s + toEur(d), 0);
-  $('k-rec').textContent = tot3 ? pct(p3.filter(d => d.recurrent).reduce((s, d) => s + toEur(d), 0) / tot3) : '-';
-  const active = D.filter(d => ![LEAD, 'Payé', 'Perdu'].includes(d.statut));
-  const late = active.filter(d => d.echeance && d.echeance < today);
+  const tot3 = p3.reduce((s, d) => s + valEur(d), 0);
+  $('k-rec').textContent = tot3 ? pct(p3.filter(d => d.recurrent).reduce((s, d) => s + valEur(d), 0) / tot3) : '-';
+  const active = D.filter(d => !CLOSED.includes(d.statut));
+  const late = active.filter(isLateD);
   $('k-active').textContent = active.length;
   $('k-active-h').innerHTML = late.length ? '<span class="late">! ' + late.length + ' en retard</span>' : 'aucun retard';
   const delays = paidD.filter(d => d.cree && d.paye_le).map(d => (new Date(d.paye_le) - new Date(d.cree)) / 86400000);
   $('k-delay').textContent = delays.length ? Math.round(delays.reduce((a, b) => a + b, 0) / delays.length) + ' j' : '-';
+  $('k-delay-h').textContent = 'durée moyenne d\'une vente' + (delays.length ? few(delays.length) : '');
+  const pays = paidD.filter(d => d.facture_le && d.paye_le).map(d => (new Date(d.paye_le) - new Date(d.facture_le)) / 86400000);
+  $('k-pay').textContent = pays.length ? Math.round(pays.reduce((a, b) => a + b, 0) / pays.length) + ' j' : '-';
+  $('k-pay-h').textContent = pays.length ? 'de la facture au paiement' + few(pays.length) : 'renseigne la date de facture des dossiers';
+  const lateP = D.filter(d => d.facture_le && d.statut !== 'Payé' && d.paiement_du && d.paiement_du < today);
+  $('k-late').textContent = lateP.length ? eur(lateP.reduce((s, d) => s + Math.max(0, toEur(d) - depEur(d)), 0)) : '0 €';
+  $('k-late-h').innerHTML = lateP.length ? '<span class="late">' + lateP.length + ' facture' + (lateP.length > 1 ? 's' : '') + ' en retard</span>' : 'aucune facture en retard';
 
   renderProspection();
   renderTime();
@@ -1497,7 +1520,7 @@ function renderProspection() {
 }
 
 function renderPipeline() {
-  const rows = STATUTS.map(st => {
+  const rows = STATUTS.filter(st => st !== VEILLE).map(st => {
     const list = state.dossiers.filter(d => d.statut === st);
     return { st, n: list.length, v: list.reduce((s, d) => s + toEur(d), 0) };
   });
@@ -1518,14 +1541,14 @@ function renderRows() {
     .filter(d => !q || [d.client, d.offre, d.action, d.notes].join(' ').toLowerCase().includes(q))
     .filter(d => !fs || d.statut === fs)
     .filter(d => !ft || d.type === ft)
-    .filter(d => !hide || fs || ![LEAD, 'Payé', 'Perdu'].includes(d.statut))
+    .filter(d => !hide || fs || ![LEAD, 'Payé', 'Perdu', VEILLE].includes(d.statut))
     .sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'));
   if (!list.length) {
     $('rows').innerHTML = `<tr><td colspan="9" class="empty">${state.dossiers.length ? 'Aucun dossier ne correspond aux filtres.' : 'Aucun dossier pour l\'instant. Clique sur « + Nouveau dossier ».'}</td></tr>`;
     return;
   }
   $('rows').innerHTML = list.map(d => {
-    const isLate = d.echeance && d.echeance < today && !['Payé', 'Perdu'].includes(d.statut);
+    const isLate = isLateD(d);
     const amount = d.montant ? (d.devise === 'USD' ? `${(+d.montant).toLocaleString('fr-FR')} $ <span class="muted">(${eur(toEur(d))})</span>` : eur(d.montant)) : '<span class="muted">-</span>';
     const h = hoursOf(d);
     return `<tr>
@@ -1569,6 +1592,8 @@ function openForm(d) {
   const tH = d ? trackedH(d.id) : 0;
   $('dlg-tracked').textContent = tH ? 'Le timer compte déjà ' + fmtH(tH) + ' pour ce dossier (montage). Ajoute ici seulement le reste : tournage, pré-prod, déplacements.' : 'Le montage mesuré par le timer s\'ajoute tout seul : ne le ressaisis pas ici.';
   if (hasFin) FIN.forEach(f => { form[f].value = v[f] ?? ''; });
+  document.querySelectorAll('.eur-f').forEach(l => l.hidden = !hasEur);
+  if (hasEur) EURF.forEach(f => { form[f].value = v[f] ?? ''; });
   $('dlg').returnValue = '';
   $('dlg').showModal();
 }
@@ -1636,6 +1661,7 @@ const CRM_STAGES = [
   { key: 'livre', name: 'Livré, à encaisser', statuts: ['Livré'], set: 'Livré', color: 'var(--series-2)' },
   { key: 'paye', name: 'Payé', statuts: ['Payé'], set: 'Payé', color: 'var(--good)' },
   { key: 'perdu', name: 'Perdu', statuts: ['Perdu'], set: 'Perdu', color: 'var(--critical)' },
+  { key: 'veille', name: 'En veille', statuts: [VEILLE], set: VEILLE, color: 'var(--axis)' },
 ];
 let crmView = localStorage.getItem('d2f-crm-view') === 'list' ? 'list' : 'kanban';
 let leadSeg = localStorage.getItem('d2f-lead-seg') === 'sport' ? 'sport' : 'resto';
@@ -1646,7 +1672,7 @@ const cardBtn = (d) => d.statut === LEAD ? `<div style="margin-top:6px"><button 
 /* ---------- To-do (relances) ---------- */
 /* ---------- Argent, seuils, rentabilité, admin, semaine (recherche du 29/12/2026) ---------- */
 const yearOf = () => +todayStr().slice(0, 4);
-const dueList = () => state.dossiers.filter(d => !['Payé', 'Perdu', LEAD].includes(d.statut) && (d.facture_le || d.statut === 'Livré'));
+const dueList = () => state.dossiers.filter(d => !CLOSED.includes(d.statut) && (d.facture_le || d.statut === 'Livré'));
 function renderMoney() {
   const S = state.settings, cur = monthKey(todayStr()), today = todayStr();
   const inM = cashMonth(cur);
@@ -1665,6 +1691,10 @@ function renderMoney() {
   $('mo-res-t').textContent = 'Réserve de 3 mois (3 × ton salaire visé + charges fixes) : ' + eur(dispo) + ' sur ' + eur(target) + (S.dispo == null ? ' · saisis ton solde pour la suivre' : '');
   $('mo-res-bar').style.width = Math.min(100, target ? dispo / target * 100 : 0) + '%';
   $('fin-setup').hidden = hasFin;
+  const unc = unconfirmed();
+  $('set-confirm').hidden = !unc.length;
+  if (unc.length) $('set-confirm').innerHTML = 'Réglages jamais confirmés (valeurs par défaut) : <strong>' + unc.map(k => CONFIRM[k]).join(', ') + '</strong>. Les calculs ci-dessus en dépendent. <button class="btn small" id="set-open">Vérifier les réglages</button> <button class="btn small" id="set-ok">Ces valeurs sont justes</button>';
+  Object.entries(settingsMap).forEach(([id, key]) => { const el = $(id); el.style.outline = unc.includes(key) ? '2px solid var(--warning)' : ''; });
 }
 function renderSeuils() {
   const y = yearOf(), today = todayStr();
@@ -1689,8 +1719,8 @@ function renderSeuils() {
 }
 function renderProfit() {
   const floor = +state.settings.floorH || 44;
-  const list = state.dossiers.filter(d => !['Perdu', LEAD].includes(d.statut) && hoursOf(d) > 0 && +d.montant > 0)
-    .map(d => ({ d, h: hoursOf(d), e: toEur(d) })).map(x => ({ ...x, ph: x.e / x.h })).sort((a, b) => a.ph - b.ph);
+  const list = state.dossiers.filter(d => !['Perdu', LEAD, VEILLE].includes(d.statut) && hoursOf(d) > 0 && +d.montant > 0)
+    .map(d => ({ d, h: hoursOf(d), e: valEur(d) })).map(x => ({ ...x, ph: x.e / x.h })).sort((a, b) => a.ph - b.ph);
   $('pr-sub').textContent = 'Prix réel de l\'heure (montant ÷ heures du timer et heures saisies), comparé à ton plancher de ' + floor + ' € de l\'heure.';
   if (!list.length) { $('profit-table').innerHTML = '<tr><td class="empty">Relie tes sessions de montage à tes dossiers (ou saisis les heures) pour voir leur rentabilité.</td></tr>'; return; }
   $('profit-table').innerHTML = '<tr><th>Dossier</th><th class="num">Montant</th><th class="num">Heures</th><th class="num">€ / h</th><th class="num">Prix au plancher</th></tr>' +
@@ -1745,7 +1775,7 @@ function followUps() {
   if (!hasFin) return [];
   const today = todayStr(), out = [];
   for (const d of state.dossiers) {
-    if (d.type === 'Montage YouTube' || [LEAD, 'Perdu'].includes(d.statut)) continue;
+    if (d.type === 'Montage YouTube' || [LEAD, 'Perdu', VEILLE].includes(d.statut)) continue;
     if (['Signé', 'En production'].includes(d.statut) && +d.montant > 0 && !d.acompte_le)
       out.push({ d, k: 'dep', what: 'Acompte à demander (30 à 50 % du devis) avant de commencer', btns: `<button class="btn small" data-act="open" data-id="${d.id}">Saisir l'acompte</button>` });
     if (d.statut === 'Livré' && !d.facture_le)
@@ -1808,20 +1838,20 @@ function crmList() {
   return state.dossiers
     .filter(d => !q || [d.client, d.offre, d.action, d.notes].join(' ').toLowerCase().includes(q))
     .filter(d => !ft || d.type === ft)
-    .filter(d => lost || d.statut !== 'Perdu');
+    .filter(d => lost || !['Perdu', VEILLE].includes(d.statut));
 }
 function crmSort(a, b) {
   if (a.statut === LEAD && b.statut === LEAD) return (a.action || '').localeCompare(b.action || '') || a.client.localeCompare(b.client);
   if (a.statut === 'Payé' && b.statut === 'Payé') return (b.paye_le || '').localeCompare(a.paye_le || '');
   return (a.echeance || '9999').localeCompare(b.echeance || '9999') || a.client.localeCompare(b.client);
 }
-function lateTag(d) {
-  return d.echeance && d.echeance < todayStr() && !['Payé', 'Perdu'].includes(d.statut) ? ' <span class="late">en retard</span>' : '';
-}
+// « En retard » = livraison promise dépassée sur un dossier signé (les prospects ont leurs relances, pas des retards)
+const isLateD = (d) => !!d.echeance && d.echeance < todayStr() && SIGNED.includes(d.statut);
+function lateTag(d) { return isLateD(d) ? ' <span class="late">en retard</span>' : ''; }
 function renderCrm() {
   const list = crmList();
-  const stages = CRM_STAGES.filter(s => s.key !== 'perdu' || $('crm-lost').checked);
-  const open = state.dossiers.filter(d => ![LEAD, 'Payé', 'Perdu'].includes(d.statut));
+  const stages = CRM_STAGES.filter(s => !['perdu', 'veille'].includes(s.key) || $('crm-lost').checked);
+  const open = state.dossiers.filter(d => !CLOSED.includes(d.statut));
   const leads = state.dossiers.filter(d => d.statut === LEAD).length;
   $('crm-sub').textContent = open.length + ' dossier' + (open.length > 1 ? 's' : '') + ' ouvert' + (open.length > 1 ? 's' : '') + ', ' + eur(open.reduce((s, d) => s + toEur(d), 0)) + ' en jeu' + (leads ? ' · ' + leads + ' à contacter' : '');
   $('crm-kanban').hidden = crmView !== 'kanban'; $('crm-list').hidden = crmView !== 'list';
@@ -1931,7 +1961,10 @@ showTab(localStorage.getItem('d2f-tab'));
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps',
   's-week': 'weekGoal', 's-floor': 'floorH', 's-urssaf': 'urssafPeriod', 's-vl': 'vl' };
 const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!state.settings[key]; else el.value = state.settings[key] ?? ''; });
-async function saveSettings() { try { await run(sb.from('settings').upsert({ user_id: user.id, data: state.settings }), 'réglages enregistrés'); } catch {} }
+async function saveSettings() { try { await run(sb.from('settings').upsert({ user_id: user.id, data: state.settings }), 'réglages enregistrés'); state.storedKeys = Object.keys(state.settings); saveCache(); render(); } catch {} }
+// Réglages encore à leur valeur par défaut (jamais confirmés) : signalés pour ne pas fausser les chiffres en silence
+const CONFIRM = { rate: 'taux de cotisations', vl: 'versement libératoire', urssafPeriod: 'déclaration Urssaf', fixed: 'charges fixes', usd: 'taux du dollar' };
+const unconfirmed = () => Object.keys(CONFIRM).filter(k => !(state.storedKeys || []).includes(k));
 Object.entries(settingsMap).forEach(([id, key]) => {
   $(id).addEventListener('change', e => {
     state.settings[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value || 0 : e.target.value;
@@ -1941,6 +1974,10 @@ Object.entries(settingsMap).forEach(([id, key]) => {
 $('mo-dispo').addEventListener('change', e => {
   state.settings.dispo = e.target.value === '' ? null : +e.target.value; state.settings.dispoAt = todayStr();
   render(); saveSettings();
+});
+$('money-card').addEventListener('click', e => {
+  if (e.target.id === 'set-ok') saveSettings();
+  if (e.target.id === 'set-open') $('m-settings').click();
 });
 $('admin-list').addEventListener('change', e => { if (e.target.id === 'adm-pa') { state.settings.paOk = e.target.checked; saveSettings(); } });
 $('week-strip').addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { showTab(t.dataset.go); window.scrollTo({ top: 0 }); } });
