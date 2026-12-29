@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#257de0">
+<meta name="theme-color" content="#f1ece2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Suivi des dossiers clients et KPI de Dare2Frame">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,6 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pilotage">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Dare2Frame · Pilotage</title>
@@ -407,6 +410,75 @@
     .chips span { min-height: 40px; }
   }
   @media (display-mode: standalone) { #btn-install { display: none !important; } }
+
+  /* ================= Direction A « Famille carnet » + bloc jaune du net (29/12/2026) ================= */
+  :root {
+    --page: #f1ece2; --surface: #fffdf8; --text: #1b1a17; --text-2: #6b665c; --grid: #e7e0d3; --axis: #c9bfae;
+    --border: rgba(40,30,10,.09); --accent: #2f6b3a; --series-1: #2f6b3a; --series-1-soft: #8fbf97; --series-2: #c0763a; --series-3: #5b8a9a;
+    --good: #2f6b3a; --good-text: #2f6b3a; --warning: #c98a1b; --critical: #b3372f; --chip: #ece5d8; --hero: #ffd84a; --hero-ink: #1b1a17;
+    --shadow: 0 1px 2px rgba(60,40,10,.05), 0 6px 18px rgba(60,40,10,.04);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+    --page: #141412; --surface: #1e1d1a; --text: #ecebe6; --text-2: #a39f95; --grid: #2e2c28; --axis: #4a463f; --border: rgba(255,255,255,.07);
+    --accent: #86c995; --series-1: #86c995; --series-1-soft: #3f6b47; --series-2: #e0995e; --series-3: #8fb6c4; --good: #86c995; --good-text: #9fd8ab;
+    --warning: #e0b04a; --critical: #ef7a6e; --chip: #2a2925; --hero: #f2cd45; --hero-ink: #1b1a17; --shadow: none; } }
+  :root[data-theme=dark] {
+    --page: #141412; --surface: #1e1d1a; --text: #ecebe6; --text-2: #a39f95; --grid: #2e2c28; --axis: #4a463f; --border: rgba(255,255,255,.07);
+    --accent: #86c995; --series-1: #86c995; --series-1-soft: #3f6b47; --series-2: #e0995e; --series-3: #8fb6c4; --good: #86c995; --good-text: #9fd8ab;
+    --warning: #e0b04a; --critical: #ef7a6e; --chip: #2a2925; --hero: #f2cd45; --hero-ink: #1b1a17; --shadow: none; }
+  body { font: 15px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .hero .big, .kpi .val, .mini .val, .money .mini .val { font-family: "Archivo Narrow", Manrope, sans-serif; }
+  h1 { font-size: 28px; letter-spacing: -.3px; }
+  h2 { font-size: 20px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  h3 { font-size: 13px; }
+  .ic { display: inline-flex; width: 20px; height: 20px; flex: none; color: var(--accent); }
+  .ic svg { width: 100%; height: 100%; }
+  .card, .kpi { border: 0; border-radius: 18px; box-shadow: var(--shadow); }
+  .card { padding: 20px 22px; }
+  .kpi .val { font-size: 28px; font-weight: 700; }
+  .kpi .label, .mini .label { font-size: 13px; }
+  .mini .val { font-size: 24px; font-weight: 700; }
+  /* Net du mois : le seul aplat de couleur de la page */
+  .hero { background: var(--hero); color: var(--hero-ink); }
+  .hero .sub, .hero .mini .label { color: rgba(27,26,23,.72); }
+  .hero .big { font-size: 56px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .hero .big small { color: rgba(27,26,23,.6); }
+  .hero .bar { background: rgba(27,26,23,.14); }
+  .hero .bar > span { background: var(--hero-ink); }
+  /* Onglets, boutons, choix */
+  .tabs { border: 0; gap: 6px; margin: -4px 0 18px; }
+  .tabs button { border: 0; border-radius: 12px; margin: 0; padding: 8px 16px; display: inline-flex; align-items: center; gap: 8px; }
+  .tabs button .ic { color: currentColor; width: 18px; height: 18px; }
+  .tabs button.on { background: var(--text); color: var(--page); }
+  .btn { border-radius: 12px; border-color: var(--border); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fffdf8; }
+  :root[data-theme=dark] .btn.primary { color: #141412; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .btn.primary { color: #141412; } }
+  .seg { border-radius: 12px; border-color: var(--border); }
+  .seg button.on { background: var(--text); color: var(--page); }
+  .chips input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  input, select, textarea { border-radius: 10px; }
+  .meter > span, .bar > span { background: var(--series-1); }
+  /* Une seule façon d'alerter : neutre par défaut, rouge seulement pour l'urgent */
+  .alert { background: var(--chip); color: var(--text); border-radius: 12px; }
+  .alert.good { background: var(--chip); color: var(--text); }
+  .alert.warn { background: color-mix(in srgb, var(--warning) 16%, var(--surface)); }
+  .alert.bad { background: color-mix(in srgb, var(--critical) 14%, var(--surface)); color: var(--text); box-shadow: inset 3px 0 0 var(--critical); }
+  .late { color: var(--critical); }
+  /* Textes d'aide : une ligne, le reste au toucher */
+  .clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .clamp.open { display: block; }
+  /* CRM, liste, to-do */
+  .crm-col { background: color-mix(in srgb, var(--chip) 55%, var(--page)); border: 0; border-radius: 16px; }
+  .crm-card { border: 0; border-radius: 14px; box-shadow: var(--shadow); }
+  .tag { background: var(--chip); }
+  /* Barre du pouce et menu */
+  .thumb button b .ic { width: 22px; height: 22px; color: currentColor; }
+  .thumb button.on { background: var(--chip); }
+  .thumb button.plus { background: var(--accent); color: var(--surface); }
+  .menu { border-radius: 16px; border: 0; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+  .toast { border-radius: 14px; }
+  .lock-card { border: 0; border-radius: 20px; box-shadow: var(--shadow); }
 </style>
 </head>
 <body class="locked">
@@ -450,15 +522,15 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button id="tab-pro" class="on" role="tab">💼 Pro</button>
-    <button id="tab-crm" role="tab">🗂️ CRM</button>
-    <button id="tab-perso" role="tab">🌿 Perso</button>
+    <button id="tab-pro" class="on" role="tab"><i class="ic" data-i="briefcase" aria-hidden="true"></i>Pro</button>
+    <button id="tab-crm" role="tab"><i class="ic" data-i="folder" aria-hidden="true"></i>CRM</button>
+    <button id="tab-perso" role="tab"><i class="ic" data-i="leaf" aria-hidden="true"></i>Perso</button>
   </nav>
 
   <!-- ================= PERSO ================= -->
   <div id="view-perso" hidden>
     <section class="card" id="boss-card">
-      <h2>🧭 Semaine du patron</h2>
+      <h2><i class="ic" data-i="compass" aria-hidden="true"></i>Semaine du patron</h2>
       <div class="sub">Règles 1, 6 et 9 du guide : une demi-journée « patron » sans montage, un jour sans travail, moins de 50 h, un salaire fixe chaque mois.</div>
       <div class="boss" id="boss"></div>
       <div class="alert" id="boss-msg" hidden></div>
@@ -470,7 +542,7 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>📈 Tendances</h2>
+          <h2><i class="ic" data-i="trend" aria-hidden="true"></i>Tendances</h2>
           <div class="sub">Une barre ou un point par jour (données Garmin). Survole pour le détail.</div>
         </div>
         <div class="seg" role="tablist" id="g-days">
@@ -484,13 +556,13 @@
 
     <div class="two">
       <section class="card">
-        <h2>⚖️ Pro et récup, semaine par semaine</h2>
+        <h2><i class="ic" data-i="scale" aria-hidden="true"></i>Pro et récup, semaine par semaine</h2>
         <div class="sub">Pour voir si les grosses semaines de travail pèsent sur ton sommeil et ta VFC.</div>
         <section class="time-tiles three" id="g-pro-tiles"></section>
         <div class="table-scroll"><table id="g-weeks"></table></div>
       </section>
       <section class="card">
-        <h2>🏅 Séances de sport</h2>
+        <h2><i class="ic" data-i="medal" aria-hidden="true"></i>Séances de sport</h2>
         <div class="sub" id="g-acts-sub"></div>
         <div id="g-acts" style="margin-top:6px"></div>
       </section>
@@ -502,7 +574,7 @@
     <section class="card" id="crm-todo-card">
       <div class="card-head">
         <div>
-          <h2>✅ À faire</h2>
+          <h2><i class="ic" data-i="check" aria-hidden="true"></i>À faire</h2>
           <div class="sub" id="todo-sub"></div>
         </div>
       </div>
@@ -512,7 +584,7 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>🗂️ Suivi des dossiers</h2>
+          <h2><i class="ic" data-i="folder" aria-hidden="true"></i>Suivi des dossiers</h2>
           <div class="sub" id="crm-sub"></div>
         </div>
         <div class="seg" role="tablist">
@@ -562,7 +634,7 @@
   <div class="two">
     <!-- Argent : les 3 chiffres du mois -->
     <section class="card" id="money-card">
-      <h2>💶 Argent ce mois</h2>
+      <h2><i class="ic" data-i="wallet" aria-hidden="true"></i>Argent ce mois</h2>
       <div class="sub">Les 3 chiffres à regarder chaque mois : encaissé, dû par les clients, disponible.</div>
       <div class="money">
         <div class="mini"><div class="label">Encaissé ce mois</div><div class="val" id="mo-in">-</div><div class="sub" id="mo-in-h"></div></div>
@@ -580,7 +652,7 @@
 
     <!-- Seuils de l'année -->
     <section class="card" id="seuils-card">
-      <h2>📏 Seuils de l'année</h2>
+      <h2><i class="ic" data-i="gauge" aria-hidden="true"></i>Seuils de l'année</h2>
       <div class="sub">CA encaissé depuis le 1er janvier, comparé aux seuils 2026 des prestations de services (service-public.fr).</div>
       <div style="margin-top:10px">
         <div class="label sub">Franchise de TVA : 37 500 € (seuil de base) et 41 250 € (seuil majoré)</div>
@@ -599,13 +671,13 @@
   <div class="two">
     <!-- Rentabilité par dossier -->
     <section class="card">
-      <h2>⏱️ Rentabilité par dossier</h2>
+      <h2><i class="ic" data-i="clock" aria-hidden="true"></i>Rentabilité par dossier</h2>
       <div class="sub" id="pr-sub"></div>
       <div class="table-scroll"><table id="profit-table"></table></div>
     </section>
     <!-- Rappels administratifs -->
     <section class="card">
-      <h2>🗓️ Rappels administratifs</h2>
+      <h2><i class="ic" data-i="calendar" aria-hidden="true"></i>Rappels administratifs</h2>
       <div class="sub">Dates usuelles, à confirmer sur autoentrepreneur.urssaf.fr et impots.gouv.fr.</div>
       <div id="admin-list"></div>
     </section>
@@ -613,7 +685,7 @@
 
   <div class="two">
     <section class="card">
-      <h2>🧪 Tests d'offre</h2>
+      <h2><i class="ic" data-i="flask" aria-hidden="true"></i>Tests d'offre</h2>
       <div class="sub">Règle 2 : une nouvelle offre ou un nouveau prix est une hypothèse. 5 à 10 prospects, seuil de réussite fixé avant. Mets le nom de l'offre dans le champ « Offre » des dossiers concernés.</div>
       <div id="tests-list"></div>
       <form class="test-form" id="test-form">
@@ -624,7 +696,7 @@
       </form>
     </section>
     <section class="card">
-      <h2>🧭 Secteurs</h2>
+      <h2><i class="ic" data-i="pie" aria-hidden="true"></i>Secteurs</h2>
       <div class="sub" id="sec-sub"></div>
       <div class="table-scroll"><table id="sec-table"></table></div>
     </section>
@@ -650,7 +722,7 @@
   <section class="card">
     <div class="card-head">
       <div>
-        <h2>Prospection</h2>
+        <h2><i class="ic" data-i="target" aria-hidden="true"></i>Prospection</h2>
         <div class="sub">Chaque dossier = un prospect contacté (date du premier contact). Client = dossier passé en Signé, En production, Livré ou Payé. Hors montage YouTube.</div>
       </div>
       <div class="seg" role="tablist">
@@ -673,7 +745,7 @@
   <section class="card">
     <div class="card-head">
       <div>
-        <h2>Temps de montage <span id="live"></span></h2>
+        <h2><i class="ic" data-i="film" aria-hidden="true"></i>Temps de montage <span id="live"></span></h2>
         <div class="sub">Temps actif mesuré par le tracker DaVinci (pauses et inactivité exclues). « Recherche » = temps hors DaVinci (tutos...) que tu as validé.</div>
       </div>
       <div class="seg" role="tablist">
@@ -714,7 +786,7 @@
 
   <div class="two">
     <section class="card">
-      <h2>Net mensuel vs objectif</h2>
+      <h2><i class="ic" data-i="chart" aria-hidden="true"></i>Net mensuel vs objectif</h2>
       <div class="sub">Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l'échéance des dossiers signés.</div>
       <div class="legend">
         <span><i style="background:var(--series-1)"></i>Encaissé</span>
@@ -729,7 +801,7 @@
     </section>
 
     <section class="card">
-      <h2>Pipeline</h2>
+      <h2><i class="ic" data-i="funnel" aria-hidden="true"></i>Pipeline</h2>
       <div class="sub">Nombre de dossiers et montant par étape</div>
       <div id="pipeline" style="margin-top:10px"></div>
     </section>
@@ -737,7 +809,7 @@
 
   <!-- Dossiers -->
   <section class="card">
-    <h2>Dossiers clients</h2>
+    <h2><i class="ic" data-i="list" aria-hidden="true"></i>Dossiers clients</h2>
     <div class="toolbar">
       <input type="search" id="search" placeholder="Rechercher un client, une offre...">
       <select id="filter-status"><option value="">Tous les statuts</option></select>
@@ -788,10 +860,10 @@
 
 <!-- Barre du pouce (téléphone) -->
 <nav class="thumb" id="thumb" aria-label="Navigation">
-  <button data-tab="pro"><b>💼</b>Pro</button>
-  <button data-tab="crm"><b>🗂️</b>CRM</button>
+  <button data-tab="pro"><b><i class="ic" data-i="briefcase" aria-hidden="true"></i></b>Pro</button>
+  <button data-tab="crm"><b><i class="ic" data-i="folder" aria-hidden="true"></i></b>CRM</button>
   <button class="plus" id="thumb-add" aria-label="Nouveau dossier">+</button>
-  <button data-tab="perso"><b>🌿</b>Perso</button>
+  <button data-tab="perso"><b><i class="ic" data-i="leaf" aria-hidden="true"></i></b>Perso</button>
 </nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-txt"></span><button id="toast-undo">Annuler</button></div>
 
@@ -844,6 +916,27 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
+/* ---------- Icônes au trait (remplacent les émojis) et textes d'aide repliés ---------- */
+const ICONS = {
+  briefcase: 'M3 8h18v11H3zM8 8V5h8v3M3 13h18', folder: 'M3 6h6l2 2h10v11H3z', leaf: 'M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7',
+  wallet: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7V6a2 2 0 0 1 2-2h11M16 13.5h2', gauge: 'M4 18a8 8 0 1 1 16 0M12 18l4-6',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  flask: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9', pie: 'M12 3v9h9a9 9 0 1 1-9-9zM15 3.5A9 9 0 0 1 20.5 9H15z',
+  compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z', check: 'M4 12l5 5L20 6', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', medal: 'M12 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 3l3 6 3-6',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01', chart: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  funnel: 'M3 5h18l-7 8v6l-4 2v-8z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4',
+};
+function drawIcons(root) {
+  (root || document).querySelectorAll('i.ic[data-i]:not([data-done])').forEach(i => {
+    i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[i.dataset.i] || ''}"/></svg>`;
+    i.dataset.done = '1';
+  });
+}
+drawIcons();
+document.querySelectorAll('h2 + .sub, .card-head > div > .sub').forEach(e => { e.classList.add('clamp'); e.title = 'Toucher pour lire'; });
+document.addEventListener('click', e => { const c = e.target.closest('.clamp'); if (c) c.classList.toggle('open'); });
+
 const STATUTS = ['À contacter', 'Prospect', 'Devis envoyé', 'Signé', 'En production', 'Livré', 'Payé', 'Perdu', 'En veille'];
 const VEILLE = 'En veille';                             // gardé pour plus tard (ex. prospects du Cambodge) : hors pipeline, relances et alertes
 const CLOSED = ['Payé', 'Perdu', 'En veille', 'À contacter']; // jamais compté comme dossier actif ou en retard
@@ -1269,33 +1362,33 @@ function renderPerso() {
   const hvCls = hv?.hrv_status === 'BALANCED' ? 'good' : 'bad';
   const inRange = ld && ld.load_chronic_min != null && ld.load_acute >= ld.load_chronic_min && ld.load_acute <= ld.load_chronic_max;
   $('g-tiles').innerHTML = [
-    tile('😴 Sommeil (dernière nuit)', sl ? fmtH(sl.sleep_seconds / 3600) : '-',
+    tile('Sommeil (dernière nuit)', sl ? fmtH(sl.sleep_seconds / 3600) : '-',
       sl ? (sl.sleep_score != null ? 'score ' + sl.sleep_score + ' · ' : '') + 'profond ' + fmtH((sl.sleep_deep_seconds || 0) / 3600) + ' · moy. 7 j ' + fmtH(avg(wk.map(r => r.sleep_seconds)) / 3600) : ''),
-    tile('💓 VFC (dernière nuit)', hv ? hv.hrv_last_night + ' <small>ms</small>' : '-',
+    tile('VFC (dernière nuit)', hv ? hv.hrv_last_night + ' <small>ms</small>' : '-',
       hv ? (hv.hrv_status ? `<span class="${hvCls}">${HRV_STATUS[hv.hrv_status] || hv.hrv_status}</span> · ` : '') + (hv.hrv_baseline_low != null ? 'zone normale ' + hv.hrv_baseline_low + ' à ' + hv.hrv_baseline_high : '') : ''),
-    tile('🔋 Body Battery au réveil', bb ? bb.bb_wake : '-', bb && bb.bb_low != null ? 'plus bas de la journée : ' + bb.bb_low : ''),
-    tile('❤️ FC au repos', T.resting_hr != null ? T.resting_hr + ' <small>bpm</small>' : '-', 'moy. 7 j : ' + int(avg(wk.map(r => r.resting_hr)))),
-    tile('👟 Pas aujourd\'hui', int(T.steps), (T.step_goal ? 'objectif ' + int(T.step_goal) + ' · ' : '') + 'moy. 7 j : ' + int(avg(wk.map(r => r.steps)))),
-    tile('🧘 Stress moyen', T.stress_avg != null ? T.stress_avg : '-', 'sur 100 · moy. 7 j : ' + int(avg(wk.map(r => r.stress_avg)))),
-    tile('🏋️ Charge d\'entraînement (7 j)', ld ? int(ld.load_acute) : '-',
+    tile('Body Battery au réveil', bb ? bb.bb_wake : '-', bb && bb.bb_low != null ? 'plus bas de la journée : ' + bb.bb_low : ''),
+    tile('FC au repos', T.resting_hr != null ? T.resting_hr + ' <small>bpm</small>' : '-', 'moy. 7 j : ' + int(avg(wk.map(r => r.resting_hr)))),
+    tile('Pas aujourd\'hui', int(T.steps), (T.step_goal ? 'objectif ' + int(T.step_goal) + ' · ' : '') + 'moy. 7 j : ' + int(avg(wk.map(r => r.steps)))),
+    tile('Stress moyen', T.stress_avg != null ? T.stress_avg : '-', 'sur 100 · moy. 7 j : ' + int(avg(wk.map(r => r.stress_avg)))),
+    tile('Charge d\'entraînement (7 j)', ld ? int(ld.load_acute) : '-',
       ld ? (ld.training_status ? TRAIN_STATUS[ld.training_status] || ld.training_status : '') + (ld.load_chronic_min != null ? ` · zone optimale ${int(ld.load_chronic_min)} à ${int(ld.load_chronic_max)}` + (inRange ? '' : ' <span class="bad">(hors zone)</span>') : '') : ''),
-    tile('🏃 Séances (7 derniers jours)', acts7.length, acts7.length ? fmtH(acts7.reduce((a, x) => a + (x.duration_seconds || 0), 0) / 3600) + ' au total' : 'aucune séance'),
+    tile('Séances (7 derniers jours)', acts7.length, acts7.length ? fmtH(acts7.reduce((a, x) => a + (x.duration_seconds || 0), 0) / 3600) + ' au total' : 'aucune séance'),
   ].join('');
 
   // Tendances
   const rows = lastDays(gDays);
   const base = lastWith('hrv_baseline_low'), goal = lastWith('step_goal');
   const charts = [
-    { id: 'sleep', emo: '😴', title: 'Sommeil', sub: 'heures par nuit, ligne à 8 h', key: r => r.sleep_seconds != null ? r.sleep_seconds / 3600 : null, kind: 'bar', fmt: fmtH, axis: v => v + ' h', goal: 8, goalLabel: '8 h',
+    { id: 'sleep', emo: '', title: 'Sommeil', sub: 'heures par nuit, ligne à 8 h', key: r => r.sleep_seconds != null ? r.sleep_seconds / 3600 : null, kind: 'bar', fmt: fmtH, axis: v => v + ' h', goal: 8, goalLabel: '8 h',
       extra: r => (r.sleep_score != null ? `<div class="row"><span>Score</span><span>${r.sleep_score}</span></div>` : '') + (r.sleep_deep_seconds != null ? `<div class="row"><span>Profond</span><span>${fmtH(r.sleep_deep_seconds / 3600)}</span></div>` : '') },
-    { id: 'hrv', emo: '💓', title: 'VFC (variabilité cardiaque)', sub: 'ms, moyenne de la nuit. Bande verte : ta zone normale', key: r => r.hrv_last_night, kind: 'line', fmt: v => Math.round(v) + ' ms', axis: v => v,
+    { id: 'hrv', emo: '', title: 'VFC (variabilité cardiaque)', sub: 'ms, moyenne de la nuit. Bande verte : ta zone normale', key: r => r.hrv_last_night, kind: 'line', fmt: v => Math.round(v) + ' ms', axis: v => v,
       band: base ? [base.hrv_baseline_low, base.hrv_baseline_high] : null, extra: r => r.hrv_status ? `<div class="row"><span>Statut</span><span>${HRV_STATUS[r.hrv_status] || r.hrv_status}</span></div>` : '' },
-    { id: 'bb', emo: '🔋', title: 'Body Battery au réveil', sub: 'sur 100', key: r => r.bb_wake, kind: 'bar', fmt: v => Math.round(v), axis: v => v, max: 100,
+    { id: 'bb', emo: '', title: 'Body Battery au réveil', sub: 'sur 100', key: r => r.bb_wake, kind: 'bar', fmt: v => Math.round(v), axis: v => v, max: 100,
       extra: r => r.bb_low != null ? `<div class="row"><span>Plus bas</span><span>${r.bb_low}</span></div>` : '' },
-    { id: 'steps', emo: '👟', title: 'Pas', sub: 'par jour' + (goal ? ', ligne : ton objectif' : ''), key: r => r.steps, kind: 'bar', fmt: v => int(v), axis: v => v >= 1000 ? (v / 1000) + ' k' : v,
+    { id: 'steps', emo: '', title: 'Pas', sub: 'par jour' + (goal ? ', ligne : ton objectif' : ''), key: r => r.steps, kind: 'bar', fmt: v => int(v), axis: v => v >= 1000 ? (v / 1000) + ' k' : v,
       goal: goal?.step_goal, goalLabel: 'objectif' },
-    { id: 'rhr', emo: '❤️', title: 'FC au repos', sub: 'bpm. Une hausse durable signale souvent fatigue ou maladie', key: r => r.resting_hr, kind: 'line', fmt: v => Math.round(v) + ' bpm', axis: v => v },
-    { id: 'stress', emo: '🧘', title: 'Stress moyen', sub: 'sur 100, mesuré par la montre', key: r => r.stress_avg, kind: 'line', fmt: v => Math.round(v), axis: v => v },
+    { id: 'rhr', emo: '', title: 'FC au repos', sub: 'bpm. Une hausse durable signale souvent fatigue ou maladie', key: r => r.resting_hr, kind: 'line', fmt: v => Math.round(v) + ' bpm', axis: v => v },
+    { id: 'stress', emo: '', title: 'Stress moyen', sub: 'sur 100, mesuré par la montre', key: r => r.stress_avg, kind: 'line', fmt: v => Math.round(v), axis: v => v },
   ];
   $('g-charts').innerHTML = charts.map(c => `<div><h3>${c.emo} ${c.title}</h3><div class="sub">${c.sub}</div>
     <div class="chart-wrap" id="gw-${c.id}"><svg id="gc-${c.id}" viewBox="0 0 520 170" width="100%" role="img" aria-label="${c.title}, ${gDays} derniers jours"></svg><div class="tip"></div></div></div>`).join('');
@@ -1307,11 +1400,11 @@ function renderPerso() {
   const prospectsIn = (k) => state.dossiers.filter(d => created(d) && weekKey(new Date(created(d) + 'T00:00')) === k).length;
   const weeks = periodKeys('week', 8), curW = weeks[weeks.length - 1], prevW = weeks[weeks.length - 2];
   $('g-pro-tiles').innerHTML = [
-    tile('💶 CA encaissé ce mois', eur(m.paid), 'net estimé ' + eur(m.netPaid)),
-    tile('🎬 Montage cette semaine', fmtH(timeBy('week', curW).total), 'sem. dernière : ' + fmtH(timeBy('week', prevW).total)),
-    tile('🤝 Nouveaux prospects', prospectsIn(curW), 'cette semaine · sem. dernière : ' + prospectsIn(prevW)),
+    tile('CA encaissé ce mois', eur(m.paid), 'net estimé ' + eur(m.netPaid)),
+    tile('Montage cette semaine', fmtH(timeBy('week', curW).total), 'sem. dernière : ' + fmtH(timeBy('week', prevW).total)),
+    tile('Nouveaux prospects', prospectsIn(curW), 'cette semaine · sem. dernière : ' + prospectsIn(prevW)),
   ].join('');
-  $('g-weeks').innerHTML = '<tr><th>Semaine du</th><th class="num">🎬 Montage</th><th class="num">🤝 Prospects</th><th class="num">😴 Sommeil moy.</th><th class="num">💓 VFC moy.</th><th class="num">👟 Pas / jour</th><th class="num">🏃 Séances</th></tr>' +
+  $('g-weeks').innerHTML = '<tr><th>Semaine du</th><th class="num">Montage</th><th class="num">Prospects</th><th class="num">Sommeil moy.</th><th class="num">VFC moy.</th><th class="num">Pas / jour</th><th class="num">Séances</th></tr>' +
     weeks.slice().reverse().map(k => {
       const gd = G.filter(r => dayKeyOf(r) === k), sleep = avg(gd.map(r => r.sleep_seconds)), hrv = avg(gd.map(r => r.hrv_last_night));
       const nA = state.acts.filter(a => a.day && weekKey(new Date(a.day + 'T00:00')) === k).length;
@@ -1926,7 +2019,7 @@ function renderSectors() {
   }).filter(r => r.n || r.ca || r.leads);
   const tot = rows.reduce((s, r) => s + r.ca, 0), hr = rows.filter(r => ['Hôtels', 'Restaurants'].includes(r.name)).reduce((s, r) => s + r.ca, 0);
   $('sec-sub').textContent = 'Règle 3 : ton positionnement est l\'hôtellerie et la restauration.' + (tot ? ' Elles font ' + pct(hr / tot) + ' de ton CA des 12 derniers mois.' : '');
-  $('sec-table').innerHTML = '<tr><th>Secteur</th><th class="num">Contactés</th><th class="num">Clients</th><th class="num">Conversion</th><th class="num">CA 12 mois</th><th class="num">À contacter</th></tr>' +
+  $('sec-table').innerHTML = '<tr><th>Secteur</th><th class="num">Contactés</th><th class="num">Clients</th><th class="num">Conv.</th><th class="num" title="CA encaissé sur les 12 derniers mois">CA 12 m.</th><th class="num" title="Leads à contacter">Leads</th></tr>' +
     rows.map(r => `<tr><td>${r.name}</td><td class="num">${r.n}</td><td class="num">${r.w}</td><td class="num">${r.n ? pct(r.w / r.n) : '-'}${r.n && r.n < 5 ? ' <span class="muted">(peu)</span>' : ''}</td><td class="num">${eur(r.ca)}</td><td class="num">${r.leads}</td></tr>`).join('');
 }
 
@@ -1974,7 +2067,7 @@ function renderTodo() {
   const fuRow = (x) => `<div class="todo-item" data-open="${x.d.id}"><div><strong>${esc(x.d.client)}</strong> <span class="tag">${esc(x.d.statut)}</span><div class="what">${x.what}</div></div><div class="btns">${x.btns}</div></div>`;
   $('crm-todo').innerHTML =
     (fu.length ? `<div class="todo-group"><h3>Argent et clients (${fu.length})</h3>${fu.map(fuRow).join('')}</div>` : '') +
-    `<div class="todo-group"><h3>Relances, aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui. 👌</div>'}</div>` +
+    `<div class="todo-group"><h3>Relances, aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui.</div>'}</div>` +
     (soon.length ? `<details class="todo-group data"><summary><strong>Dans les 7 prochains jours (${soon.length})</strong> · prochaine le ${fmtDate(soon[0].nr.due)}</summary>${soon.map(x => row(x, true)).join('')}</details>` : '') +
     (leads.length ? `<div class="todo-group"><h3>Premiers contacts</h3><div class="todo-empty">${leads.length - sportN} restaurant${leads.length - sportN > 1 ? 's' : ''}${sportN ? ' et ' + sportN + ' lead' + (sportN > 1 ? 's' : '') + ' sport' : ''} dans « À contacter ». Commence par les priorités A, puis clique « ✓ Contacté » sur la carte.</div></div>` : '');
 }
