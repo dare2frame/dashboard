@@ -606,6 +606,29 @@
       </div>
       <p class="sub" id="crm-hint" style="margin-top:10px">Glisse une carte d'une colonne à l'autre (ou change l'étape dans la carte). Clique sur une carte pour la modifier.</p>
     </section>
+  <!-- Prospection -->
+    <section class="card" id="prosp-card">
+    <div class="card-head">
+      <div>
+        <h2><i class="ic" data-i="target" aria-hidden="true"></i>Prospection</h2>
+        <div class="sub">Chaque dossier = un prospect contacté (date du premier contact). Client = dossier passé en Signé, En production, Livré ou Payé. Hors montage YouTube.</div>
+      </div>
+      <div class="seg" role="tablist">
+        <button id="pp-all" class="on" role="tab">Depuis le début</button>
+        <button id="pp-month" role="tab">Ce mois</button>
+        <button id="pp-week" role="tab">Cette semaine</button>
+      </div>
+    </div>
+    <div class="time-tiles">
+      <div class="kpi"><div class="label">Prospects contactés</div><div class="val" id="p-contact">-</div><div class="hint" id="p-contact-h"></div></div>
+      <div class="kpi"><div class="label">Relances faites</div><div class="val" id="p-rel">-</div><div class="hint" id="p-rel-h"></div></div>
+      <div class="kpi"><div class="label">Devenus clients</div><div class="val" id="p-won">-</div><div class="hint" id="p-won-h"></div></div>
+      <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="p-conv">-</div><div class="hint" id="p-conv-h"></div></div>
+    </div>
+    <div class="sub" id="p-todo" style="margin-top:6px"></div>
+    <details class="data"><summary>Par source et par nombre de relances</summary><div class="table-scroll"><table id="p-src"></table></div><div class="table-scroll" style="margin-top:8px"><table id="p-relt"></table></div></details>
+  </section>
+
   </div>
 
   <!-- ================= PRO ================= -->
@@ -623,7 +646,7 @@
     <div class="hero-side">
       <div class="mini"><div class="label">Jours avant l'échéance</div><div class="val" id="days-left">-</div></div>
       <div class="mini"><div class="label">Net prévu ce mois (signé, non payé)</div><div class="val" id="hero-forecast">-</div></div>
-      <div class="mini"><div class="label">Dossiers à signer par mois</div><div class="val" id="needed">-</div></div>
+      <div class="mini"><div class="label">Reste à gagner ce mois (net)</div><div class="val" id="hero-left">-</div></div>
       <div class="mini"><div class="label">Montage cette semaine</div><div class="val" id="hero-time">-</div></div>
     </div>
   </section>
@@ -707,6 +730,7 @@
   <section class="kpis">
     <div class="kpi"><div class="label">CA encaissé ce mois (brut)</div><div class="val" id="k-ca">-</div><div class="hint" id="k-ca-h"></div></div>
     <div class="kpi"><div class="label">En cours (signé, non payé)</div><div class="val" id="k-pipe">-</div><div class="hint" id="k-pipe-h"></div></div>
+    <div class="kpi"><div class="label">Dossiers à signer par mois</div><div class="val" id="needed">-</div><div class="hint">au panier moyen actuel</div></div>
     <div class="kpi"><div class="label">Panier moyen</div><div class="val" id="k-basket">-</div><div class="hint" id="k-basket-h">sur les dossiers payés</div></div>
     <div class="kpi"><div class="label">Taux de closing</div><div class="val" id="k-conv">-</div><div class="hint" id="k-conv-h"></div></div>
     <div class="kpi"><div class="label">Taux horaire réel</div><div class="val" id="k-hour">-</div><div class="hint" id="k-hour-h"></div></div>
@@ -717,29 +741,6 @@
     <div class="kpi"><div class="label">Paiements en retard</div><div class="val" id="k-late">-</div><div class="hint" id="k-late-h"></div></div>
   </section>
   </details>
-
-  <!-- Prospection -->
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <h2><i class="ic" data-i="target" aria-hidden="true"></i>Prospection</h2>
-        <div class="sub">Chaque dossier = un prospect contacté (date du premier contact). Client = dossier passé en Signé, En production, Livré ou Payé. Hors montage YouTube.</div>
-      </div>
-      <div class="seg" role="tablist">
-        <button id="pp-all" class="on" role="tab">Depuis le début</button>
-        <button id="pp-month" role="tab">Ce mois</button>
-        <button id="pp-week" role="tab">Cette semaine</button>
-      </div>
-    </div>
-    <div class="time-tiles">
-      <div class="kpi"><div class="label">Prospects contactés</div><div class="val" id="p-contact">-</div><div class="hint" id="p-contact-h"></div></div>
-      <div class="kpi"><div class="label">Relances faites</div><div class="val" id="p-rel">-</div><div class="hint" id="p-rel-h"></div></div>
-      <div class="kpi"><div class="label">Devenus clients</div><div class="val" id="p-won">-</div><div class="hint" id="p-won-h"></div></div>
-      <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="p-conv">-</div><div class="hint" id="p-conv-h"></div></div>
-    </div>
-    <div class="sub" id="p-todo" style="margin-top:6px"></div>
-    <details class="data"><summary>Par source et par nombre de relances</summary><div class="table-scroll"><table id="p-src"></table></div><div class="table-scroll" style="margin-top:8px"><table id="p-relt"></table></div></details>
-  </section>
 
   <!-- Temps de montage -->
   <section class="card">
@@ -784,7 +785,6 @@
     </details>
   </section>
 
-  <div class="two">
     <section class="card">
       <h2><i class="ic" data-i="chart" aria-hidden="true"></i>Net mensuel vs objectif</h2>
       <div class="sub">Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l'échéance des dossiers signés.</div>
@@ -800,34 +800,6 @@
       <details class="data"><summary>Voir les chiffres</summary><div class="table-scroll"><table id="chart-table"></table></div></details>
     </section>
 
-    <section class="card">
-      <h2><i class="ic" data-i="funnel" aria-hidden="true"></i>Pipeline</h2>
-      <div class="sub">Nombre de dossiers et montant par étape</div>
-      <div id="pipeline" style="margin-top:10px"></div>
-    </section>
-  </div>
-
-  <!-- Dossiers -->
-  <section class="card">
-    <h2><i class="ic" data-i="list" aria-hidden="true"></i>Dossiers clients</h2>
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="Rechercher un client, une offre...">
-      <select id="filter-status"><option value="">Tous les statuts</option></select>
-      <select id="filter-type"><option value="">Tous les types</option></select>
-      <label class="muted" style="font-size:13px"><input type="checkbox" id="hide-closed" checked> Masquer à contacter, payés, perdus et en veille</label>
-    </div>
-    <div class="table-scroll">
-      <table id="dossiers-table">
-        <thead>
-          <tr>
-            <th>Client</th><th>Type</th><th>Offre</th><th>Statut</th>
-            <th class="num">Montant</th><th class="num">Temps</th><th>Échéance</th><th>Prochaine action</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-  </section>
 
   <!-- Réglages -->
   <section class="card">
@@ -907,6 +879,7 @@
       <label class="check full"><input type="checkbox" name="recurrent"> Client récurrent (mission régulière)</label>
     </div>
     <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="btn danger" id="dlg-del" style="margin-right:auto">Supprimer</button>
       <button class="btn" value="cancel" formnovalidate>Annuler</button>
       <button class="btn primary" value="save">Enregistrer</button>
     </div>
@@ -942,8 +915,8 @@ const VEILLE = 'En veille';                             // gardé pour plus tard
 const CLOSED = ['Payé', 'Perdu', 'En veille', 'À contacter']; // jamais compté comme dossier actif ou en retard
 const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas encore encaissé
 const WON = ['Signé', 'En production', 'Livré', 'Payé'];
-const TYPES = ['Hôtel', 'Restaurant', 'Salle de sport', 'Studio pilates', 'Événement sportif', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
-const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Apify', 'Autre'];
+const TYPES = ['Hôtel', 'Restaurant', 'Lieu de réception', 'Prescripteur', 'Salle de sport', 'Studio pilates', 'Événement sportif', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
+const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Apify', 'Recherche web', 'Autre'];
 const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '1,3,5,7,7,7,7,7', weekGoal: 10, floorH: 44, formules: '1,1.3,1.6', tests: [], boss: {}, salary: {}, urssafPeriod: 'trimestrielle', vl: true, paOk: false, dispo: null, dispoAt: null };
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
 // Facturation et suivi client : colonnes ajoutées le 2026-12-29 (masquées tant que la base ne les a pas)
@@ -1250,6 +1223,7 @@ function render() {
   $('hero-caption').textContent = pct(ratio) + ' de l\'objectif. Avec le prévu : ' + eur(m.netPaid + m.netPlanned) + '.';
   $('hero-detail').textContent = 'Calcul : ' + eur(m.paid) + ' encaissés − ' + eur(m.paid * totalRate() / 100) + ' à mettre de côté (' + totalRate().toLocaleString('fr-FR') + ' %) − ' + eur(+S.fixed || 0) + ' de charges fixes = ' + eur(m.netPaid) + '.';
   $('hero-forecast').textContent = eur(m.netPlanned);
+  $('hero-left').textContent = eur(Math.max(0, S.goal - m.netPaid));
   const days = Math.ceil((new Date(S.goalDate + 'T00:00') - new Date(today + 'T00:00')) / 86400000);
   $('days-left').textContent = isFinite(days) ? Math.max(0, days) + ' j' : '-';
 
@@ -1676,6 +1650,7 @@ function renderProspection() {
 }
 
 function renderPipeline() {
+  if (!$('pipeline')) return; // bloc retiré en v2 : les étapes sont dans le CRM
   const rows = STATUTS.filter(st => st !== VEILLE).map(st => {
     const list = state.dossiers.filter(d => d.statut === st);
     return { st, n: list.length, v: list.reduce((s, d) => s + toEur(d), 0) };
@@ -1690,6 +1665,7 @@ function renderPipeline() {
 }
 
 function renderRows() {
+  if (!$('rows')) return; // tableau retiré en v2 : la liste du CRM le remplace
   const q = $('search').value.trim().toLowerCase();
   const fs = $('filter-status').value, ft = $('filter-type').value, hide = $('hide-closed').checked;
   const today = todayStr();
@@ -1726,8 +1702,8 @@ function fillSelect(sel, items) { sel.innerHTML = items.map(i => `<option>${i}</
 const form = $('form');
 const fillChips = (id, name, items) => { $(id).innerHTML = items.map(i => `<label><input type="radio" name="${name}" value="${esc(i)}"><span>${esc(i)}</span></label>`).join(''); };
 fillChips('ch-type', 'type', TYPES); fillChips('ch-statut', 'statut', STATUTS); fillChips('ch-source', 'source', SOURCES); fillChips('ch-devise', 'devise', ['EUR', 'USD']);
-$('filter-status').innerHTML += STATUTS.map(s => `<option>${s}</option>`).join('');
-$('filter-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
+if ($('filter-status')) $('filter-status').innerHTML += STATUTS.map(s => `<option>${s}</option>`).join('');
+if ($('filter-type')) $('filter-type').innerHTML += TYPES.map(s => `<option>${s}</option>`).join('');
 
 function openForm(d) {
   editingId = d ? d.id : null;
@@ -1744,6 +1720,7 @@ function openForm(d) {
   form.relances.value = (v.relances || []).length || '';
   form.recurrent.checked = !!v.recurrent;
   $('dlg-links').innerHTML = linksHtml(v);
+  $('dlg-del').hidden = !d;
   $('fin-fields').hidden = !hasFin;
   const tH = d ? trackedH(d.id) : 0;
   $('dlg-tracked').textContent = tH ? 'Le timer compte déjà ' + fmtH(tH) + ' pour ce dossier (montage). Ajoute ici seulement le reste : tournage, pré-prod, déplacements.' : 'Le montage mesuré par le timer s\'ajoute tout seul : ne le ressaisis pas ici.';
@@ -1793,13 +1770,14 @@ $('dlg').addEventListener('close', async () => {
 
 /* ---------- Événements ---------- */
 $('btn-add').onclick = () => openForm(null);
-$('rows').addEventListener('click', async e => {
+$('dlg-del').onclick = () => { const id = editingId; $('dlg').close('cancel'); if (id) removeDossier(id); };
+$('rows')?.addEventListener('click', async e => {
   const ed = e.target.dataset.edit, del = e.target.dataset.del, rel = e.target.dataset.rel;
   if (ed) openForm(state.dossiers.find(d => d.id === ed));
   if (rel) quickAct(rel, 'rel');
   if (del) removeDossier(del);
 });
-$('rows').addEventListener('change', async e => {
+$('rows')?.addEventListener('change', async e => {
   const id = e.target.dataset.status;
   if (!id) return;
   const d = state.dossiers.find(x => x.id === id);
@@ -1807,7 +1785,7 @@ $('rows').addEventListener('change', async e => {
   if (patch.statut === 'Payé' && !d.paye_le) patch.paye_le = todayStr();
   commit(d, patch, d.client + ' : ' + patch.statut);
 });
-['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id).addEventListener('input', renderRows));
+['search', 'filter-status', 'filter-type', 'hide-closed'].forEach(id => $(id)?.addEventListener('input', renderRows));
 ['all', 'month', 'week'].forEach(k => $('pp-' + k).onclick = () => {
   prospPeriod = k; ['all', 'month', 'week'].forEach(x => $('pp-' + x).classList.toggle('on', x === k)); renderProspection();
 });
@@ -2071,7 +2049,7 @@ function renderTodo() {
     (fu.length ? `<div class="todo-group"><h3>Argent et clients (${fu.length})</h3>${fu.map(fuRow).join('')}</div>` : '') +
     `<div class="todo-group"><h3>Relances, aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui.</div>'}</div>` +
     (soon.length ? `<details class="todo-group data"><summary><strong>Dans les 7 prochains jours (${soon.length})</strong> · prochaine le ${fmtDate(soon[0].nr.due)}</summary>${soon.map(x => row(x, true)).join('')}</details>` : '') +
-    (leads.length ? `<div class="todo-group"><h3>Premiers contacts</h3><div class="todo-empty">${leads.length - sportN} restaurant${leads.length - sportN > 1 ? 's' : ''}${sportN ? ' et ' + sportN + ' lead' + (sportN > 1 ? 's' : '') + ' sport' : ''} dans « À contacter ». Commence par les priorités A, puis clique « ✓ Contacté » sur la carte.</div></div>` : '');
+    (leads.length ? `<div class="todo-group"><h3>Premiers contacts</h3><div class="todo-empty">${leads.length - sportN} établissement${leads.length - sportN > 1 ? 's' : ''}${sportN ? ' et ' + sportN + ' lead' + (sportN > 1 ? 's' : '') + ' sport' : ''} dans « À contacter ». Commence par les priorités A, puis clique « ✓ Contacté » sur la carte.</div></div>` : '');
 }
 async function quickAct(id, act) {
   const d = state.dossiers.find(x => x.id === id); if (!d) return;
@@ -2121,7 +2099,7 @@ function renderCrm() {
   if (crmView === 'kanban') {
     $('crm-kanban').innerHTML = stages.map(st => {
       const cards = list.filter(d => stageOf(d) === st && (st.key !== 'contacter' || (leadSeg === 'sport') === SPORT_TYPES.includes(d.type))).sort(crmSort);
-      const seg = st.key === 'contacter' ? `<div class="mini-seg"><button data-lseg="resto" class="${leadSeg === 'resto' ? 'on' : ''}">Restaurants</button><button data-lseg="sport" class="${leadSeg === 'sport' ? 'on' : ''}">Sport</button></div>` : '';
+      const seg = st.key === 'contacter' ? `<div class="mini-seg"><button data-lseg="resto" class="${leadSeg === 'resto' ? 'on' : ''}">Établissements</button><button data-lseg="sport" class="${leadSeg === 'sport' ? 'on' : ''}">Sport</button></div>` : '';
       const total = cards.reduce((s, d) => s + toEur(d), 0);
       return `<div class="crm-col" data-col="${st.key}" style="--stage:${st.color}">
         <div class="crm-col-head"><div><h3>${st.name} <span class="muted">${cards.length}</span></h3>${seg}</div><span class="muted">${total ? eur(total) : ''}</span></div>
@@ -2242,7 +2220,7 @@ $('admin-list').addEventListener('change', e => { if (e.target.id === 'adm-pa') 
 $('week-strip').addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { showTab(t.dataset.go); window.scrollTo({ top: 0 }); } });
 $('profit-table').addEventListener('click', e => { const r = e.target.closest('[data-edit]'); if (r) openForm(state.dossiers.find(d => d.id === r.dataset.edit)); });
 const moreK = $('more-kpis');
-moreK.open = localStorage.getItem('d2f-more-kpis') !== '0';
+moreK.open = localStorage.getItem('d2f-more-kpis') === '1';
 moreK.addEventListener('toggle', () => localStorage.setItem('d2f-more-kpis', moreK.open ? '1' : '0'));
 
 $('btn-export').onclick = () => {
