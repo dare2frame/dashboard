@@ -1915,7 +1915,9 @@ function renderAdmin() {
       `<span class="${days <= 7 ? 'late' : 'sub'}">avant le ${fmtDate(u.dl)}${days >= 0 ? ' (' + days + ' j)' : ''}</span>`],
     [`<strong>Facture électronique</strong><div class="sub">Réception obligatoire depuis le 1er sept. 2026, émission à partir du 1er sept. 2027 : choisis une plateforme agréée.</div>`,
       `<label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="adm-pa" ${S.paOk ? 'checked' : ''}> Plateforme choisie</label>`],
-    [`<strong>CFE</strong><div class="sub">Avis en novembre, paiement au 15 décembre (exonérée l'année de création).</div>`, '<span class="sub">chaque année</span>'],
+    (S.cfe && S.cfe.montant
+      ? [`<strong>CFE</strong><div class="sub">${S.cfe.annee} : ${eur(S.cfe.montant)} payée le ${fmtDate(S.cfe.paye_le)}${S.cfe.retard ? ' (en retard)' : ''}. ${S.cfe.mandat ? 'Prélèvement automatique au 15 décembre les années suivantes : garde ' + eur(S.cfe.montant) + ' sur le compte pro en décembre.' : 'Avis en novembre, paiement au 15 décembre.'}</div>`, `<span class="sub">${S.cfe.mandat ? 'prélèvement auto' : 'chaque année'}</span>`]
+      : [`<strong>CFE</strong><div class="sub">Avis en novembre, paiement au 15 décembre (exonérée l'année de création).</div>`, '<span class="sub">chaque année</span>']),
   ];
   $('admin-list').innerHTML = rows.map(([a, b]) => `<div class="admin-row"><div>${a}</div><div>${b}</div></div>`).join('');
 }
