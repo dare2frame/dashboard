@@ -309,6 +309,50 @@
   .goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
   @media (max-width: 900px) { .goal-form { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 700px) { .days { grid-template-columns: 1fr; } .day { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; } .day .stack { height: 10px; width: 100%; flex-direction: row; } .day .ses { width: 100%; } }
+  /* Factures */
+  #fact-table td, #recettes-table td { white-space: nowrap; }
+  #fact-table td.c { white-space: normal; }
+  .st-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--chip); }
+  .st-badge.payee { background: color-mix(in srgb, var(--good) 18%, var(--surface)); color: var(--good-text); }
+  .st-badge.retard { background: color-mix(in srgb, var(--critical) 16%, var(--surface)); color: var(--critical); }
+  .st-badge.annulee { text-decoration: line-through; }
+  .lines { display: grid; gap: 6px; }
+  .line { display: grid; grid-template-columns: 1fr 70px 110px 36px; gap: 6px; align-items: center; }
+  .line button { border: 0; background: none; color: var(--text-2); font-size: 18px; cursor: pointer; min-height: 40px; }
+  #fview { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); overflow: auto; padding: 20px 10px; }
+  #fview .bar2 { max-width: 820px; margin: 0 auto 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .paper { max-width: 820px; margin: 0 auto; background: #fff; color: #111; padding: 48px 52px; border-radius: 6px; font: 13px/1.5 Manrope, Arial, sans-serif; position: relative; }
+  .paper h1 { font: 700 26px "Archivo Narrow", Manrope, sans-serif; margin: 0; color: #111; }
+  .paper .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 22px 0; }
+  .paper .lab { font-size: 11px; text-transform: none; color: #666; margin-bottom: 2px; }
+  .paper table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+  .paper th { text-align: left; color: #666; font-weight: 600; border-bottom: 1px solid #ddd; padding: 6px 4px; }
+  .paper td { border-bottom: 1px solid #eee; padding: 8px 4px; color: #111; }
+  .paper .num { text-align: right; }
+  .paper .tot td { font-weight: 700; border-bottom: 0; font-size: 15px; }
+  .paper .legal { font-size: 11px; color: #555; margin-top: 18px; border-top: 1px solid #eee; padding-top: 10px; }
+  .paper .draft { position: absolute; top: 18px; right: 22px; color: #b3372f; font-weight: 700; border: 2px solid #b3372f; padding: 2px 10px; border-radius: 6px; transform: rotate(4deg); }
+  .pay-box { max-width: 820px; margin: 0 auto 10px; background: var(--surface); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+  @media print {
+    body > *:not(#fview) { display: none !important; }
+    #fview { position: static; background: none; padding: 0; overflow: visible; }
+    #fview .bar2, .pay-box { display: none !important; }
+    .paper { box-shadow: none; border-radius: 0; padding: 0; max-width: none; }
+    @page { margin: 16mm; }
+  }
+  @media (max-width: 700px) { .paper { padding: 26px 18px; } .paper .row2 { grid-template-columns: 1fr; } .line { grid-template-columns: 1fr 60px 90px 32px; } }
+  /* Prospection en tête du CRM, comme le net du mois dans l'onglet Pro */
+  #prosp-card { background: var(--hero); color: var(--hero-ink); }
+  #prosp-card .sub, #prosp-card .kpi .label, #prosp-card .kpi .hint { color: rgba(27,26,23,.72); }
+  #prosp-card .kpi { background: rgba(255,255,255,.55); box-shadow: none; color: var(--hero-ink); }
+  #prosp-card .seg { border-color: rgba(27,26,23,.18); }
+  #prosp-card .seg button { background: transparent; color: var(--hero-ink); }
+  #prosp-card .seg button.on { background: var(--hero-ink); color: var(--hero); }
+  #prosp-card .ic { color: var(--hero-ink); }
+  #prosp-card details summary { color: rgba(27,26,23,.8); }
+  #prosp-card table th, #prosp-card table td { color: var(--hero-ink); border-color: rgba(27,26,23,.12); }
+  #prosp-card .late { color: #8a1f17; }
+  #board-card.folded .board-body { display: none; }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -595,53 +639,6 @@
 
   <!-- ================= CRM ================= -->
   <div id="view-crm" hidden>
-    <section class="card" id="crm-todo-card">
-      <div class="card-head">
-        <div>
-          <h2><i class="ic" data-i="check" aria-hidden="true"></i>À faire</h2>
-          <div class="sub" id="todo-sub"></div>
-        </div>
-      </div>
-      <div id="crm-todo"></div>
-    </section>
-
-    <section class="card" id="tour-card">
-      <div class="card-head">
-        <div>
-          <h2><i class="ic" data-i="route" aria-hidden="true"></i>Tournée</h2>
-          <div class="sub">Choisis une ou plusieurs communes : la tournée commence par une visite facile, puis les priorités A.</div>
-        </div>
-      </div>
-      <div class="rules"><b>Sur le terrain :</b> une visite facile d'abord · « vidéaste freelance » dès la 1re phrase · fais annoncer le budget avant ton prix · ne réponds jamais à la place du client · chaque contact repart avec une demande datée.</div>
-      <div class="chips" id="tour-towns"></div>
-      <div id="tour-list"></div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2><i class="ic" data-i="folder" aria-hidden="true"></i>Suivi des dossiers</h2>
-          <div class="sub" id="crm-sub"></div>
-        </div>
-        <div class="seg" role="tablist">
-          <button id="crm-v-kanban" class="on" role="tab">Kanban</button>
-          <button id="crm-v-list" role="tab">Liste</button>
-        </div>
-      </div>
-      <div class="toolbar">
-        <input type="search" id="crm-search" placeholder="Rechercher un client, une action...">
-        <select id="crm-type"><option value="">Tous les types</option></select>
-        <label class="muted" style="font-size:13px"><input type="checkbox" id="crm-lost"> Afficher perdus et en veille</label>
-      </div>
-      <div id="crm-kanban" class="crm-board"></div>
-      <div id="crm-list" class="table-scroll" hidden>
-        <table id="crm-table">
-          <thead><tr><th>Client</th><th>Étape</th><th>Type</th><th class="num">Montant</th><th>Dernier contact</th><th>Prochaine action</th><th>Échéance</th></tr></thead>
-          <tbody id="crm-rows"></tbody>
-        </table>
-      </div>
-      <p class="sub" id="crm-hint" style="margin-top:10px">Glisse une carte d'une colonne à l'autre (ou change l'étape dans la carte). Clique sur une carte pour la modifier.</p>
-    </section>
   <!-- Prospection -->
     <section class="card" id="prosp-card">
     <div class="card-head">
@@ -665,6 +662,58 @@
     <div class="sub" id="p-todo" style="margin-top:6px"></div>
     <details class="data"><summary>Par source et par nombre de relances</summary><div class="table-scroll"><table id="p-src"></table></div><div class="table-scroll" style="margin-top:8px"><table id="p-relt"></table></div></details>
   </section>
+
+    <section class="card" id="crm-todo-card">
+      <div class="card-head">
+        <div>
+          <h2><i class="ic" data-i="check" aria-hidden="true"></i>À faire</h2>
+          <div class="sub" id="todo-sub"></div>
+        </div>
+      </div>
+      <div id="crm-todo"></div>
+    </section>
+
+    <section class="card" id="tour-card">
+      <div class="card-head">
+        <div>
+          <h2><i class="ic" data-i="route" aria-hidden="true"></i>Tournée</h2>
+          <div class="sub">Choisis une ou plusieurs communes : la tournée commence par une visite facile, puis les priorités A.</div>
+        </div>
+      </div>
+      <div class="rules"><b>Sur le terrain :</b> une visite facile d'abord · « vidéaste freelance » dès la 1re phrase · fais annoncer le budget avant ton prix · ne réponds jamais à la place du client · chaque contact repart avec une demande datée.</div>
+      <div class="chips" id="tour-towns"></div>
+      <div id="tour-list"></div>
+    </section>
+
+    <section class="card" id="board-card">
+      <div class="card-head">
+        <div>
+          <h2><i class="ic" data-i="folder" aria-hidden="true"></i>Suivi des dossiers</h2>
+          <div class="sub" id="crm-sub"></div>
+        </div>
+        <button class="btn small" type="button" id="board-fold" aria-expanded="false">Afficher</button>
+        <div class="seg board-body" role="tablist">
+          <button id="crm-v-kanban" class="on" role="tab">Kanban</button>
+          <button id="crm-v-list" role="tab">Liste</button>
+        </div>
+      </div>
+      <div class="board-body">
+      <div class="toolbar">
+        <input type="search" id="crm-search" placeholder="Rechercher un client, une action...">
+        <select id="crm-type"><option value="">Tous les types</option></select>
+        <label class="muted" style="font-size:13px"><input type="checkbox" id="crm-lost"> Afficher perdus et en veille</label>
+      </div>
+      <div id="crm-kanban" class="crm-board"></div>
+      <div id="crm-list" class="table-scroll" hidden>
+        <table id="crm-table">
+          <thead><tr><th>Client</th><th>Étape</th><th>Type</th><th class="num">Montant</th><th>Dernier contact</th><th>Prochaine action</th><th>Échéance</th></tr></thead>
+          <tbody id="crm-rows"></tbody>
+        </table>
+      </div>
+      <p class="sub board-body" id="crm-hint" style="margin-top:10px">Glisse une carte d'une colonne à l'autre (ou change l'étape dans la carte). Clique sur une carte pour la modifier.</p>
+      </div>
+    </section>
+
 
   </div>
 
@@ -765,6 +814,24 @@
       <div id="admin-list"></div>
     </section>
   </div>
+
+  <!-- Factures et livre des recettes -->
+  <section class="card" id="fact-card">
+    <div class="card-head">
+      <div>
+        <h2><i class="ic" data-i="receipt" aria-hidden="true"></i>Factures</h2>
+        <div class="sub">Numérotation continue, facture émise non modifiable (on corrige par un avoir), PDF à l'impression. Le livre des recettes se remplit tout seul.</div>
+      </div>
+      <div class="formules"><select id="fact-year" aria-label="Année"></select><button class="btn primary" id="fact-new" type="button">+ Facture</button></div>
+    </div>
+    <div class="alert warn" id="fact-setup" hidden>La table des factures n'existe pas encore dans ta base : lance la commande SQL de docs/references/factures-schema.sql dans Supabase.</div>
+    <div class="table-scroll"><table id="fact-table"></table></div>
+    <details class="data" id="rec-box"><summary>Livre des recettes</summary>
+      <div class="sub" style="margin:6px 0">Registre chronologique de tes encaissements, obligatoire en micro-entreprise. Les montants sont ceux arrivés sur ton compte, en euros.</div>
+      <div class="table-scroll"><table id="recettes-table"></table></div>
+      <button class="btn small" type="button" id="rec-csv" style="margin-top:8px">Exporter en CSV</button>
+    </details>
+  </section>
 
   <div class="two">
     <section class="card">
@@ -892,6 +959,21 @@
         <label>Déclaration Urssaf<select id="s-urssaf"><option value="trimestrielle">Trimestrielle</option><option value="mensuelle">Mensuelle</option></select></label>
         <label class="check" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="s-vl"> Versement libératoire de l'impôt (2,2 %)</label>
       </div>
+      <details class="settings" style="margin-top:12px"><summary>Mes informations de facturation</summary>
+        <div class="settings-grid" id="fset">
+          <label>Nom (EI)<input data-f="nom" placeholder="Prénom Nom"></label>
+          <label>Nom commercial<input data-f="marque" placeholder="Dare2Frame Production"></label>
+          <label>Adresse<input data-f="adresse"></label>
+          <label>SIRET<input data-f="siret"></label>
+          <label>E-mail<input data-f="email" type="email"></label>
+          <label>Téléphone<input data-f="tel"></label>
+          <label>Site<input data-f="site"></label>
+          <label>IBAN<input data-f="iban"></label>
+          <label>BIC<input data-f="bic"></label>
+          <label>Autre moyen de paiement<input data-f="paiement" placeholder="ex. QR code ABA, PayPal"></label>
+        </div>
+        <p class="sub">Copiées dans chaque facture au moment de l'émission : une facture déjà émise ne change pas si tu modifies ces champs.</p>
+      </details>
       <p class="sub">Taux de charges : cotisations Urssaf seules (25,6 % en BNC en 2026). La formation professionnelle (0,2 %) et le versement libératoire (2,2 %, si coché) s'y ajoutent dans les calculs. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...). Prix plancher : 44 € de l'heure d'après ton guide (305 € par jour). Formules du calculateur de devis : multiplicateurs du plancher.</p>
       <div class="actions">
         <button class="btn" id="btn-export">Exporter (sauvegarde)</button>
@@ -912,6 +994,56 @@
   <button data-tab="perso"><b><i class="ic" data-i="leaf" aria-hidden="true"></i></b>Perso</button>
 </nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-txt"></span><button id="toast-undo">Annuler</button></div>
+
+<!-- Facture : éditeur -->
+<dialog id="fdlg">
+  <form method="dialog" id="fform">
+    <h2 id="f-title">Nouvelle facture</h2>
+    <div class="grid-form">
+      <label class="full">Dossier<select name="dossier" id="f-dossier"></select></label>
+      <div class="chipf">Langue<div class="chips" id="f-langue"></div></div>
+      <div class="chipf">Devise<div class="chips" id="f-devise"></div></div>
+      <label class="full">Client (raison sociale)<input name="cnom" required></label>
+      <label class="full">Adresse du client<textarea name="cadresse" rows="2"></textarea></label>
+      <label>SIREN ou n° d'identification<input name="csiren" placeholder="obligatoire pour une entreprise en 2027"></label>
+      <label>E-mail du client<input name="cemail" type="email"></label>
+      <label>Date de la prestation<input name="dprest" type="date"></label>
+      <div class="chipf">Paiement<div class="formules" id="f-ech-b"></div><input name="dech" type="date"></div>
+      <div class="full"><div class="sub" style="margin-bottom:6px">Lignes (prix sans TVA : franchise en base)</div><div class="lines" id="f-lines"></div>
+        <button type="button" class="btn small" id="f-add" style="margin-top:6px">+ Ligne</button></div>
+      <label>Référence (devis)<input name="ref" placeholder="ex. D2F-2026-12-001"></label>
+      <div class="chipf">Total<div class="val" id="f-total" style="font-size:22px;font-weight:700">0</div></div>
+      <label class="full">Note sur la facture (facultatif)<input name="fnotes" placeholder="ex. Acompte de 50 % sur le devis"></label>
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="btn danger" id="f-del" style="margin-right:auto" hidden>Supprimer le brouillon</button>
+      <button class="btn" value="cancel" formnovalidate>Annuler</button>
+      <button class="btn" value="draft">Enregistrer le brouillon</button>
+      <button class="btn primary" value="issue">Émettre la facture</button>
+    </div>
+  </form>
+</dialog>
+<!-- Facture : aperçu imprimable -->
+<div id="fview" hidden>
+  <div class="bar2">
+    <button class="btn" type="button" id="fv-print">Imprimer ou enregistrer en PDF</button>
+    <button class="btn" type="button" id="fv-edit">Modifier le brouillon</button>
+    <button class="btn" type="button" id="fv-pay">Marquer payée</button>
+    <button class="btn danger" type="button" id="fv-avoir">Faire un avoir</button>
+    <button class="btn" type="button" id="fv-close">Fermer</button>
+  </div>
+  <div class="pay-box" id="fv-paybox" hidden>
+    <strong>Paiement reçu</strong>
+    <div class="grid-form" style="margin:0">
+      <label>Reçu le<input type="date" id="pay-date"></label>
+      <label>Mode<select id="pay-mode"><option>Virement</option><option>Espèces</option><option>Chèque</option><option>Carte</option><option>PayPal</option><option>ABA (Cambodge)</option><option>Autre</option></select></label>
+      <label>Arrivé sur ton compte (€)<input type="number" id="pay-eur" min="0" step="0.01"></label>
+      <div class="chipf">Pour le dossier<div class="chips" id="pay-kind"><label><input type="radio" name="paykind" value="solde" checked><span>Solde : dossier payé</span></label><label><input type="radio" name="paykind" value="acompte"><span>Acompte</span></label></div></div>
+    </div>
+    <div class="formules"><button class="btn primary" type="button" id="pay-ok">Enregistrer le paiement</button><button class="btn" type="button" id="pay-cancel">Annuler</button></div>
+  </div>
+  <div class="paper" id="fv-paper"></div>
+</div>
 
 <!-- Compte rendu de visite -->
 <dialog id="vdlg">
@@ -978,6 +1110,7 @@
     </div>
     <div class="actions" style="justify-content:flex-end">
       <button type="button" class="btn danger" id="dlg-del" style="margin-right:auto">Supprimer</button>
+      <button type="button" class="btn" id="dlg-fact">Créer la facture</button>
       <button class="btn" value="cancel" formnovalidate>Annuler</button>
       <button class="btn primary" value="save">Enregistrer</button>
     </div>
@@ -996,7 +1129,7 @@ const ICONS = {
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z', check: 'M4 12l5 5L20 6', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', medal: 'M12 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 3l3 6 3-6',
   target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01', chart: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
-  funnel: 'M3 5h18l-7 8v6l-4 2v-8z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4', route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
+  funnel: 'M3 5h18l-7 8v6l-4 2v-8z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4', route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
 };
 function drawIcons(root) {
   (root || document).querySelectorAll('i.ic[data-i]:not([data-done])').forEach(i => {
@@ -1074,7 +1207,7 @@ const fmtH = (h) => { const m = Math.round((h || 0) * 60); return m < 60 ? m + '
 const CFG = window.D2F_CONFIG || {};
 const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
 let user = null;
-let state = { settings: { ...DEFAULT_SETTINGS }, dossiers: [], sessions: [], garmin: [], acts: [], garminErr: '' };
+let state = { settings: { ...DEFAULT_SETTINGS }, factures: [], dossiers: [], sessions: [], garmin: [], acts: [], garminErr: '' };
 let gDays = 30;
 let editingId = null;
 let timePeriod = 'week';
@@ -1185,7 +1318,7 @@ addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); 
 addEventListener('offline', syncStatus);
 // Cache local : l'appli s'ouvre tout de suite, même sans réseau
 function saveCache() {
-  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, hasPlan, hasVisits, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, hasPlan, hasVisits, hasFactures, factures: state.factures, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
   catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
 }
 function loadCache() {
@@ -1193,7 +1326,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!c || c.uid !== user.id) return false;
     Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
-    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; hasPlan = !!c.hasPlan; hasVisits = !!c.hasVisits; state.storedKeys = c.storedKeys || []; return true;
+    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; hasPlan = !!c.hasPlan; hasVisits = !!c.hasVisits; hasFactures = !!c.hasFactures; state.factures = c.factures || []; state.storedKeys = c.storedKeys || []; return true;
   } catch { return false; }
 }
 
@@ -1203,12 +1336,13 @@ async function loadAll() {
   if (!lastSync) setSync('chargement...');
   const since = new Date(); since.setMonth(since.getMonth() - 13);
   const gSince = new Date(); gSince.setDate(gSince.getDate() - 100);
-  const [d, s, t, g, a] = await Promise.all([
+  const [d, s, t, g, a, fa] = await Promise.all([
     sb.from('dossiers').select('*').order('created_at'),
     sb.from('settings').select('data').maybeSingle(),
     sb.from('time_sessions').select('id,started_at,ended_at,active_seconds,research_seconds,category,project,dossier_id,source').gte('started_at', since.toISOString()).order('started_at'),
     sb.from('garmin_daily').select('*').gte('day', ymd(gSince)).order('day'),
     sb.from('garmin_activities').select('*').gte('day', ymd(gSince)).order('started_at', { ascending: false }),
+    sb.from('factures').select('*').order('created_at'),
   ]);
   const err = d.error || s.error || t.error;
   if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
@@ -1221,6 +1355,7 @@ async function loadAll() {
   // Garmin : une erreur ici ne bloque pas l'onglet Pro
   state.garmin = g.error ? [] : g.data;
   state.acts = a.error ? [] : a.data;
+  hasFactures = !fa.error; state.factures = fa.error ? [] : fa.data;
   state.garminErr = (g.error || a.error)?.message || '';
   syncSettingsInputs();
   lastSync = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
@@ -1388,6 +1523,8 @@ function render() {
   renderTests();
   renderSectors();
   renderGoals();
+  syncFset();
+  renderFactures();
   renderTour();
   if (timePeriod === 'days') renderDays();
   renderBoss();
@@ -1845,6 +1982,7 @@ function openForm(d) {
   form.recurrent.checked = !!v.recurrent;
   $('dlg-links').innerHTML = linksHtml(v);
   $('dlg-del').hidden = !d;
+  $('dlg-fact').hidden = !d || !hasFactures || d.statut === LEAD;
   $('fin-fields').hidden = !hasFin;
   const tH = d ? trackedH(d.id) : 0;
   $('dlg-tracked').textContent = tH ? 'Le timer compte déjà ' + fmtH(tH) + ' pour ce dossier (montage). Ajoute ici seulement le reste : tournage, pré-prod, déplacements.' : 'Le montage mesuré par le timer s\'ajoute tout seul : ne le ressaisis pas ici.';
@@ -1895,6 +2033,7 @@ $('dlg').addEventListener('close', async () => {
 
 /* ---------- Événements ---------- */
 $('btn-add').onclick = () => openForm(null);
+$('dlg-fact').onclick = () => { const d = state.dossiers.find(x => x.id === editingId); $('dlg').close('cancel'); if (d) openInvoiceEditor(null, d); };
 $('dlg-del').onclick = () => { const id = editingId; $('dlg').close('cancel'); if (id) removeDossier(id); };
 $('rows')?.addEventListener('click', async e => {
   const ed = e.target.dataset.edit, del = e.target.dataset.del, rel = e.target.dataset.rel;
@@ -2063,7 +2202,7 @@ function followUps() {
     if (['Signé', 'En production'].includes(d.statut) && +d.montant > 0 && !d.acompte_le)
       out.push({ d, k: 'dep', what: 'Acompte à demander (30 à 50 % du devis) avant de commencer', btns: `<button class="btn small" data-act="open" data-id="${d.id}">Saisir l'acompte</button>` });
     if (d.statut === 'Livré' && !d.facture_le)
-      out.push({ d, k: 'fac', what: 'Facturer aujourd\'hui (règle : facture le jour de la livraison). Garde les fichiers finaux jusqu\'au paiement.', btns: `<button class="btn small" data-act="facture" data-id="${d.id}">✓ Facture envoyée</button>` });
+      out.push({ d, k: 'fac', what: 'Facturer aujourd\'hui (règle : facture le jour de la livraison). Garde les fichiers finaux jusqu\'au paiement.', btns: (hasFactures ? `<button class="btn small primary" data-act="invoice" data-id="${d.id}">Créer la facture</button>` : '') + `<button class="btn small" data-act="facture" data-id="${d.id}">✓ Facture envoyée</button>` });
     if (d.facture_le && d.statut !== 'Payé' && d.paiement_du && d.paiement_du < today)
       out.push({ d, k: 'late', what: `<span class="late">Paiement en retard de ${daysSince(d.paiement_du)} j</span> : relancer (pénalités de retard, et 40 € d'indemnité si client pro)`, btns: `<button class="btn small" data-act="paid" data-id="${d.id}">✓ Payé</button>` });
     if (hasPlan && ['Signé', 'En production'].includes(d.statut) && !ckOf(d).devis)
@@ -2304,6 +2443,203 @@ $('goals-list').addEventListener('click', e => {
   showToast('Objectif « ' + g.label + ' » supprimé', () => { state.settings.goals = prev; render(); saveSettings(); });
 });
 
+/* ---------- Factures (2026-12-29) ----------
+   En ligne uniquement : le numéro doit être unique et continu, la base le garantit (unique + verrou des factures émises). */
+let hasFactures = false, fEditing = null, fViewing = null;
+const fform = $('fform');
+const fTotal = (lignes) => Math.round(lignes.reduce((a, l) => a + (+l.qte || 0) * (+l.pu || 0), 0) * 100) / 100;
+const money = (n, dev) => (dev === 'USD' ? (+n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $' : (+n).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }));
+const fEur = (f) => f.recu_eur != null ? +f.recu_eur : f.devise === 'USD' ? (+f.total) * (+state.settings.usd || 1) : +f.total;
+const fLate = (f) => f.statut === 'emise' && f.date_echeance && f.date_echeance < todayStr();
+const seller = () => ({ ...(state.settings.facturation || {}) });
+function nextNumero(type, day) {
+  const pre = (type === 'avoir' ? 'A' : 'F') + '-' + day.slice(0, 4) + '-' + day.slice(5, 7) + '-';
+  const n = state.factures.filter(f => (f.numero || '').startsWith(pre)).map(f => +f.numero.slice(pre.length) || 0);
+  return pre + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
+}
+function renderFactures() {
+  $('fact-setup').hidden = hasFactures; $('fact-new').disabled = !hasFactures;
+  const years = [...new Set([String(yearOf()), ...state.factures.map(f => (f.date_emission || f.created_at || '').slice(0, 4)).filter(Boolean)])].sort().reverse();
+  const ySel = $('fact-year'), y = ySel.value || String(yearOf());
+  ySel.innerHTML = years.map(v => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join('');
+  const list = state.factures.filter(f => (f.date_emission || f.created_at || '').startsWith(y)).sort((a, b) => (b.numero || 'Z').localeCompare(a.numero || 'Z'));
+  const stl = (f) => f.statut === 'brouillon' ? '<span class="st-badge">brouillon</span>' : f.statut === 'payee' ? `<span class="st-badge payee">payée le ${fmtDate(f.paye_le)}</span>`
+    : f.statut === 'annulee' ? '<span class="st-badge annulee">annulée</span>' : fLate(f) ? `<span class="st-badge retard">en retard (+${daysSince(f.date_echeance)} j)</span>` : `<span class="st-badge">à payer le ${fmtDate(f.date_echeance)}</span>`;
+  $('fact-table').innerHTML = list.length ? '<tr><th>N°</th><th>Date</th><th>Client</th><th class="num">Montant</th><th>Statut</th></tr>' + list.map(f =>
+    `<tr data-fview="${f.id}" style="cursor:pointer"><td>${esc(f.numero || '(brouillon)')}</td><td>${fmtDate(f.date_emission) || '-'}</td><td class="c">${esc((f.client || {}).nom || '')}</td><td class="num">${money(f.total, f.devise)}</td><td>${stl(f)}</td></tr>`).join('')
+    : `<tr><td class="empty">${hasFactures ? 'Aucune facture en ' + y + '. Crée-la depuis un dossier ou avec « + Facture ».' : ''}</td></tr>`;
+  renderRecettes(y);
+}
+// Livre des recettes : factures payées + encaissements des dossiers sans facture payée
+function recettes(y) {
+  const out = [], billed = new Set();
+  state.factures.filter(f => f.type === 'facture' && f.statut === 'payee' && (f.paye_le || '').startsWith(y)).forEach(f => {
+    out.push({ day: f.paye_le, client: (f.client || {}).nom || '', ref: f.numero, nature: (f.lignes || []).map(l => l.desc).join(' ; '), eur: fEur(f), mode: f.mode_paiement || '' });
+    if (f.dossier_id) billed.add(f.dossier_id);
+  });
+  state.dossiers.forEach(d => { if (billed.has(d.id)) return; cashIn(d).filter(c => c.day.startsWith(y)).forEach(c => out.push({ day: c.day, client: d.client, ref: 'sans facture', nature: d.offre || d.type || '', eur: c.amt, mode: '' })); });
+  return out.sort((a, b) => a.day.localeCompare(b.day));
+}
+function renderRecettes(y) {
+  const r = recettes(y), tot = r.reduce((a, x) => a + x.eur, 0);
+  $('recettes-table').innerHTML = '<tr><th>Date</th><th>Client</th><th>Facture</th><th>Nature</th><th class="num">Montant (€)</th><th>Mode</th></tr>' +
+    r.map(x => `<tr><td>${fmtDate(x.day)}</td><td>${esc(x.client)}</td><td>${esc(x.ref)}</td><td>${esc(x.nature)}</td><td class="num">${eur(x.eur)}</td><td>${esc(x.mode)}</td></tr>`).join('') +
+    `<tr><td colspan="4"><strong>Total ${y}</strong></td><td class="num"><strong>${eur(tot)}</strong></td><td></td></tr>`;
+}
+$('fact-year').addEventListener('change', renderFactures);
+$('rec-csv').onclick = () => {
+  const y = $('fact-year').value || String(yearOf()), q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '\ufeff' + ['Date;Client;Facture;Nature;Montant EUR;Mode'].concat(recettes(y).map(x => [x.day, x.client, x.ref, x.nature, x.eur.toFixed(2).replace('.', ','), x.mode].map(q).join(';'))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'livre-des-recettes-' + y + '.csv'; a.click();
+};
+
+// --- Éditeur
+radios('f-langue', 'langue', [['fr', 'Français'], ['en', 'English']]); radios('f-devise', 'fdevise', [['EUR', 'EUR'], ['USD', 'USD']]);
+$('f-ech-b').innerHTML = [['À réception', 0], ['30 jours', 30], ['45 jours', 45]].map(([l, n]) => `<button type="button" data-ech="${n}">${l}</button>`).join('');
+$('f-ech-b').addEventListener('click', e => { const b = e.target.closest('[data-ech]'); if (b) fform.dech.value = addDays(todayStr(), +b.dataset.ech); });
+const lineHtml = (l = {}) => `<div class="line"><input data-l="desc" placeholder="Désignation" value="${esc(l.desc || '')}"><input data-l="qte" type="number" step="any" value="${esc(l.qte ?? 1)}" aria-label="Quantité"><input data-l="pu" type="number" step="0.01" placeholder="Prix" value="${esc(l.pu ?? '')}" aria-label="Prix unitaire"><button type="button" data-lrm aria-label="Retirer la ligne">✕</button></div>`;
+const readLines = () => [...$('f-lines').querySelectorAll('.line')].map(r => ({ desc: r.querySelector('[data-l=desc]').value.trim(), qte: +r.querySelector('[data-l=qte]').value || 0, pu: +r.querySelector('[data-l=pu]').value || 0 })).filter(l => l.desc || l.pu);
+const showTotal = () => { $('f-total').textContent = money(fTotal(readLines()), fform.fdevise.value || 'EUR'); };
+$('f-add').onclick = () => { $('f-lines').insertAdjacentHTML('beforeend', lineHtml()); };
+$('f-lines').addEventListener('click', e => { if (e.target.closest('[data-lrm]')) { e.target.closest('.line').remove(); showTotal(); } });
+fform.addEventListener('input', showTotal);
+$('f-dossier').addEventListener('change', () => { const d = state.dossiers.find(x => x.id === fform.dossier.value); if (d && !fEditing) prefillFromDossier(d); });
+function prefillFromDossier(d) {
+  fform.cnom.value = d.client; fform.fdevise.value = d.devise || 'EUR';
+  fform.langue.value = d.devise === 'USD' || /Siem Reap/.test(d.ville || '') ? 'en' : 'fr';
+  $('f-lines').innerHTML = lineHtml({ desc: d.offre || 'Production vidéo', qte: 1, pu: (+d.montant || 0) - (+d.acompte || 0) });
+  fform.dprest.value = d.echeance && d.echeance <= todayStr() ? d.echeance : todayStr();
+  showTotal();
+}
+function openInvoiceEditor(f, dossier) {
+  if (!hasFactures) { showToast('Lance d\'abord la commande SQL des factures.', null); return; }
+  fEditing = f || null; fform.reset();
+  $('f-title').textContent = f ? 'Modifier le brouillon' : 'Nouvelle facture';
+  $('f-dossier').innerHTML = '<option value="">Sans dossier</option>' + state.dossiers.filter(d => ![LEAD].includes(d.statut)).sort((a, b) => a.client.localeCompare(b.client)).map(d => `<option value="${d.id}">${esc(d.client)} · ${esc(d.statut)}</option>`).join('');
+  const c = (f && f.client) || {};
+  fform.dossier.value = (f && f.dossier_id) || (dossier && dossier.id) || '';
+  fform.langue.value = (f && f.langue) || 'fr'; fform.fdevise.value = (f && f.devise) || 'EUR';
+  fform.cnom.value = c.nom || ''; fform.cadresse.value = c.adresse || ''; fform.csiren.value = c.siren || ''; fform.cemail.value = c.email || '';
+  fform.dprest.value = (f && f.date_prestation) || todayStr(); fform.dech.value = (f && f.date_echeance) || addDays(todayStr(), 30);
+  fform.ref.value = (f && f.reference) || ''; fform.fnotes.value = (f && f.notes) || '';
+  $('f-lines').innerHTML = ((f && f.lignes) || [{}]).map(lineHtml).join('');
+  if (!f && dossier) prefillFromDossier(dossier);
+  $('f-del').hidden = !f; showTotal();
+  $('fdlg').returnValue = ''; $('fdlg').showModal();
+}
+function editorRow() {
+  const lignes = readLines();
+  return { dossier_id: fform.dossier.value || null, langue: fform.langue.value || 'fr', devise: fform.fdevise.value || 'EUR',
+    client: { nom: fform.cnom.value.trim(), adresse: fform.cadresse.value.trim(), siren: fform.csiren.value.trim(), email: fform.cemail.value.trim() },
+    date_prestation: fform.dprest.value || null, date_echeance: fform.dech.value || null, lignes, total: fTotal(lignes), reference: fform.ref.value.trim() || null, notes: fform.fnotes.value.trim() || null };
+}
+async function saveInvoice(row, issue) {
+  if (!navigator.onLine) { showToast('Connexion nécessaire pour enregistrer une facture.', null); return null; }
+  const S = seller();
+  if (issue && (!S.nom || !S.siret || !S.adresse)) { showToast('Complète tes informations de facturation (Réglages) avant d\'émettre.', null); return null; }
+  if (issue && !row.lignes.length) { showToast('Ajoute au moins une ligne.', null); return null; }
+  let f = row.id ? state.factures.find(x => x.id === row.id) : null;
+  try {
+    if (!f) { const nf = { id: uuid(), type: 'facture', statut: 'brouillon', ...row }; await run(sb.from('factures').insert(nf), 'brouillon enregistré'); state.factures.push(nf); f = nf; }
+    else { await run(sb.from('factures').update(row).eq('id', f.id), 'brouillon enregistré'); Object.assign(f, row); }
+    if (issue) {
+      for (let i = 0; i < 3; i++) {   // numéro suivant ; si un autre appareil l'a pris entre-temps, on recharge et on recommence
+        const day = todayStr(), patch = { statut: 'emise', numero: nextNumero(f.type, day), date_emission: day, vendeur: S };
+        const r = await sb.from('factures').update(patch).eq('id', f.id);
+        if (!r.error) { Object.assign(f, patch); setSync('facture ' + patch.numero + ' émise'); break; }
+        if (!/duplicate|unique/i.test(r.error.message)) throw r.error;
+        const fr = await sb.from('factures').select('*').order('created_at'); if (!fr.error) state.factures = fr.data; f = state.factures.find(x => x.id === f.id) || f;
+      }
+      const d = state.dossiers.find(x => x.id === f.dossier_id);
+      if (d && f.type === 'facture' && hasFin) commit(d, { facture_le: f.date_emission, paiement_du: f.date_echeance || f.date_emission }, d.client + ' : facture ' + f.numero + ' émise');
+    }
+  } catch (e) { setSync('facture non enregistrée : ' + (e.message || e), true); return null; }
+  render(); return f;
+}
+$('fdlg').addEventListener('close', async () => {
+  const rv = $('fdlg').returnValue; if (rv !== 'draft' && rv !== 'issue') return;
+  const row = editorRow(); if (fEditing) row.id = fEditing.id;
+  const f = await saveInvoice(row, rv === 'issue'); if (f) openInvoiceView(f);
+});
+$('f-del').onclick = async () => {
+  const f = fEditing; $('fdlg').close('cancel'); if (!f || f.statut !== 'brouillon') return;
+  try { await run(sb.from('factures').delete().eq('id', f.id), 'brouillon supprimé'); state.factures = state.factures.filter(x => x !== f); render(); } catch {}
+};
+$('fact-new').onclick = () => openInvoiceEditor(null, null);
+$('fact-table').addEventListener('click', e => { const r = e.target.closest('[data-fview]'); if (r) openInvoiceView(state.factures.find(f => f.id === r.dataset.fview)); });
+
+// --- Aperçu imprimable
+const T_FR = { facture: 'Facture', avoir: 'Avoir', num: 'N°', emis: 'Date d\'émission', prest: 'Date de la prestation', ech: 'Paiement', rec: 'à réception', vend: 'Émetteur', cli: 'Client', desc: 'Désignation', qte: 'Qté', pu: 'Prix unitaire', tot: 'Total', net: 'Net à payer', ref: 'Référence', annule: 'Annule la facture', iban: 'Virement', refpay: 'Référence à indiquer', tva: 'TVA non applicable, art. 293 B du CGI.', pen: 'Pénalités de retard : trois fois le taux d\'intérêt légal. Indemnité forfaitaire pour frais de recouvrement : 40 € (clients professionnels, art. L441-10 du Code de commerce). Pas d\'escompte pour paiement anticipé.', ei: 'Entrepreneur individuel (EI), micro-entreprise' };
+const T_EN = { facture: 'Invoice', avoir: 'Credit note', num: 'No.', emis: 'Invoice date', prest: 'Service date', ech: 'Payment', rec: 'on receipt', vend: 'Seller', cli: 'Billed to', desc: 'Description', qte: 'Qty', pu: 'Unit price', tot: 'Total', net: 'Total due', ref: 'Reference', annule: 'Cancels invoice', iban: 'Bank transfer', refpay: 'Payment reference', tva: 'VAT not applicable, article 293 B of the French General Tax Code.', pen: 'Late payment: penalties at three times the French legal interest rate, plus a fixed recovery fee of 40 EUR (French Commercial Code, article L441-10). No discount for early payment.', ei: 'French sole trader (entrepreneur individuel, micro-entreprise)' };
+function invoiceHtml(f) {
+  const t = f.langue === 'en' ? T_EN : T_FR, v = f.statut === 'brouillon' ? seller() : (f.vendeur || {}), c = f.client || {};
+  const d = (x) => x ? new Date(x + 'T00:00').toLocaleDateString(f.langue === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const nl = (x) => esc(x || '').replace(/\n/g, '<br>');
+  return `${f.statut === 'brouillon' ? `<div class="draft">${f.langue === 'en' ? 'DRAFT' : 'BROUILLON'}</div>` : ''}
+    <h1>${f.type === 'avoir' ? t.avoir : t.facture} ${esc(f.numero || '')}</h1>
+    <div class="row2"><div><div class="lab">${t.emis}</div>${d(f.date_emission) || '-'}<div class="lab" style="margin-top:6px">${t.prest}</div>${d(f.date_prestation)}</div>
+      <div><div class="lab">${t.ech}</div>${f.date_echeance && f.date_echeance !== f.date_emission ? d(f.date_echeance) : t.rec}${f.reference ? `<div class="lab" style="margin-top:6px">${f.type === 'avoir' ? t.annule : t.ref}</div>${esc(f.reference)}` : ''}</div></div>
+    <div class="row2"><div><div class="lab">${t.vend}</div><strong>${esc(v.nom || '')} EI</strong>${v.marque ? '<br>' + esc(v.marque) : ''}<br>${nl(v.adresse)}<br>SIRET ${esc(v.siret || '')}${v.email ? '<br>' + esc(v.email) : ''}${v.tel ? '<br>' + esc(v.tel) : ''}${v.site ? '<br>' + esc(v.site) : ''}</div>
+      <div><div class="lab">${t.cli}</div><strong>${esc(c.nom || '')}</strong><br>${nl(c.adresse)}${c.siren ? '<br>' + (f.langue === 'en' ? 'ID ' : 'SIREN ') + esc(c.siren) : ''}${c.email ? '<br>' + esc(c.email) : ''}</div></div>
+    <table><tr><th>${t.desc}</th><th class="num">${t.qte}</th><th class="num">${t.pu}</th><th class="num">${t.tot}</th></tr>
+      ${(f.lignes || []).map(l => `<tr><td>${esc(l.desc)}</td><td class="num">${(+l.qte).toLocaleString('fr-FR')}</td><td class="num">${money(l.pu, f.devise)}</td><td class="num">${money((+l.qte) * (+l.pu), f.devise)}</td></tr>`).join('')}
+      <tr class="tot"><td colspan="3">${t.net}</td><td class="num">${money(f.total, f.devise)}</td></tr></table>
+    ${f.notes ? `<p>${esc(f.notes)}</p>` : ''}
+    ${f.type === 'facture' ? `<p>${v.iban ? `<strong>${t.iban}</strong> : IBAN ${esc(v.iban)}${v.bic ? ' · BIC ' + esc(v.bic) : ''}<br>` : ''}${v.paiement ? esc(v.paiement) + '<br>' : ''}${t.refpay} : ${esc(f.numero || '')}</p>` : ''}
+    <div class="legal">${esc(v.nom || '')} EI${v.marque ? ', ' + esc(v.marque) : ''}. ${t.ei}, SIRET ${esc(v.siret || '')}. ${t.tva}${f.type === 'facture' ? '<br>' + t.pen : ''}</div>`;
+}
+function openInvoiceView(f) {
+  if (!f) return; fViewing = f;
+  $('fv-paper').innerHTML = invoiceHtml(f);
+  $('fv-edit').hidden = f.statut !== 'brouillon';
+  $('fv-pay').hidden = !(f.type === 'facture' && f.statut === 'emise');
+  $('fv-avoir').hidden = !(f.type === 'facture' && ['emise', 'payee'].includes(f.statut)); $('fv-avoir').textContent = 'Faire un avoir'; delete $('fv-avoir').dataset.armed;
+  $('fv-paybox').hidden = true; $('fview').hidden = false; document.body.style.overflow = 'hidden';
+}
+const closeView = () => { $('fview').hidden = true; document.body.style.overflow = ''; fViewing = null; };
+$('fv-close').onclick = closeView;
+$('fv-print').onclick = () => window.print();
+$('fv-edit').onclick = () => { const f = fViewing; closeView(); openInvoiceEditor(f); };
+$('fv-pay').onclick = () => {
+  const f = fViewing; $('fv-paybox').hidden = false; $('pay-date').value = todayStr();
+  $('pay-eur').value = f.devise === 'USD' ? '' : f.total; $('pay-eur').placeholder = f.devise === 'USD' ? 'montant réellement reçu' : '';
+  const d = state.dossiers.find(x => x.id === f.dossier_id);
+  document.querySelector(`#pay-kind input[value="${d && (+f.total) < (+d.montant || 0) - 0.01 && !d.acompte_le ? 'acompte' : 'solde'}"]`).checked = true;
+};
+$('pay-cancel').onclick = () => { $('fv-paybox').hidden = true; };
+$('pay-ok').onclick = async () => {
+  const f = fViewing; if (!f) return;
+  const day = $('pay-date').value || todayStr(), eurv = $('pay-eur').value === '' ? null : +$('pay-eur').value;
+  const patch = { statut: 'payee', paye_le: day, mode_paiement: $('pay-mode').value, recu_eur: eurv ?? (f.devise === 'EUR' ? +f.total : null) };
+  try { await run(sb.from('factures').update(patch).eq('id', f.id), 'paiement enregistré'); Object.assign(f, patch); } catch { return; }
+  const d = state.dossiers.find(x => x.id === f.dossier_id), kind = document.querySelector('#pay-kind input:checked').value;
+  if (d) {
+    const dp = kind === 'acompte' ? { acompte: +f.total, acompte_le: day } : { statut: 'Payé', paye_le: day };
+    if (kind === 'acompte' && hasEur && patch.recu_eur != null) dp.acompte_eur = patch.recu_eur;
+    if (kind === 'solde' && hasEur && f.devise === 'USD' && patch.recu_eur != null) dp.recu_eur = patch.recu_eur;
+    commit(d, dp, d.client + (kind === 'acompte' ? ' : acompte reçu' : ' : payé'));
+  }
+  openInvoiceView(f); render();
+};
+$('fv-avoir').onclick = async () => {
+  const b = $('fv-avoir'), f = fViewing;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Confirmer : émettre un avoir qui annule ' + f.numero; return; }
+  const av = { id: uuid(), type: 'avoir', statut: 'brouillon', dossier_id: f.dossier_id, langue: f.langue, devise: f.devise, client: f.client, date_prestation: f.date_prestation,
+    date_echeance: todayStr(), lignes: (f.lignes || []).map(l => ({ ...l, pu: -l.pu })), total: -f.total, reference: f.numero, notes: null };
+  try {
+    await run(sb.from('factures').insert(av)); state.factures.push(av);
+    const day = todayStr(), patch = { statut: 'emise', numero: nextNumero('avoir', day), date_emission: day, vendeur: f.vendeur || seller() };
+    await run(sb.from('factures').update(patch).eq('id', av.id), 'avoir ' + patch.numero + ' émis'); Object.assign(av, patch);
+    await run(sb.from('factures').update({ statut: 'annulee' }).eq('id', f.id)); f.statut = 'annulee';
+  } catch { return; }
+  render(); openInvoiceView(av);
+};
+// Réglages : informations du vendeur
+document.querySelectorAll('#fset [data-f]').forEach(i => i.addEventListener('change', () => {
+  state.settings.facturation = { ...(state.settings.facturation || {}), [i.dataset.f]: i.value.trim() }; saveSettings();
+}));
+const syncFset = () => document.querySelectorAll('#fset [data-f]').forEach(i => { if (document.activeElement !== i) i.value = (state.settings.facturation || {})[i.dataset.f] || ''; });
+
 function renderTodo() {
   const today = todayStr(), S = relSteps();
   const items = state.dossiers.map(d => ({ d, nr: nextRelance(d) })).filter(x => x.nr).sort((a, b) => a.nr.due.localeCompare(b.nr.due));
@@ -2341,6 +2677,7 @@ async function quickAct(id, act) {
   else if (act === 'finaux') { patch = { checklist: { ...ckOf(d), finaux: todayStr() } }; msg = d.client + ' : fichiers finaux envoyés'; }
   else if (act === 'open') { openForm(d); return; }
   else if (act === 'visit') { openVisit(d); return; }
+  else if (act === 'invoice') { openInvoiceEditor(null, d); return; }
   commit(d, patch, msg);
 }
 const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
@@ -2362,6 +2699,10 @@ function crmSort(a, b) {
 // « En retard » = livraison promise dépassée sur un dossier signé (les prospects ont leurs relances, pas des retards)
 const isLateD = (d) => !!d.echeance && d.echeance < todayStr() && SIGNED.includes(d.statut);
 function lateTag(d) { return isLateD(d) ? ' <span class="late">en retard</span>' : ''; }
+// Le suivi complet (kanban ou liste) se replie : le haut du CRM suffit au quotidien
+const boardFold = () => { const open = localStorage.getItem('d2f-board') === 'open'; $('board-card').classList.toggle('folded', !open); $('board-fold').textContent = open ? 'Replier' : 'Afficher'; $('board-fold').setAttribute('aria-expanded', String(open)); };
+$('board-fold').onclick = () => { localStorage.setItem('d2f-board', localStorage.getItem('d2f-board') === 'open' ? 'closed' : 'open'); boardFold(); };
+boardFold();
 function renderCrm() {
   const list = crmList();
   const stages = CRM_STAGES.filter(s => !['perdu', 'veille'].includes(s.key) || $('crm-lost').checked);
