@@ -854,8 +854,14 @@
   </section>
 
     <section class="card">
-      <h2><i class="ic" data-i="chart" aria-hidden="true"></i>Net mensuel vs objectif</h2>
-      <div class="sub">Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l'échéance des dossiers signés.</div>
+      <div class="card-head">
+        <div>
+          <h2><i class="ic" data-i="chart" aria-hidden="true"></i><span id="chart-title">Net mensuel vs objectif</span></h2>
+          <div class="sub" id="chart-sub">Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l'échéance des dossiers signés.</div>
+        </div>
+        <div class="seg" role="tablist" aria-label="Afficher le net ou le brut"><button id="cm-net" role="tab">Net</button><button id="cm-brut" role="tab">Brut</button></div>
+      </div>
+      <div class="alert" id="chart-need" style="margin:10px 0 4px"></div>
       <div class="legend">
         <span><i style="background:var(--series-1)"></i>Encaissé</span>
         <span><i style="background:var(--series-1-soft)"></i>Prévu</span>
@@ -1662,17 +1668,33 @@ function stackChart({ svg, tip, wrap, W, H, rows, series, fmt, axisFmt, current,
   });
 }
 
+// Net ou brut : le brut dit combien facturer (objectif brut = (net visé + charges fixes) / (1 - taux))
+let chartMode = localStorage.getItem('d2f-chart-mode') === 'brut' ? 'brut' : 'net';
+const goalBrut = () => ((+state.settings.goal || 0) + (+state.settings.fixed || 0)) / (1 - totalRate() / 100);
 function renderNetChart() {
-  const S = state.settings, cur = monthKey(todayStr());
+  const S = state.settings, cur = monthKey(todayStr()), B = chartMode === 'brut';
   const data = chartMonths().map(k => ({ k, label: monthLabel(k), ...monthStats(k) }));
-  data.forEach(d => d.values = { paid: Math.max(0, d.netPaid), planned: d.netPlanned });
+  data.forEach(d => d.values = B ? { paid: d.paid, planned: d.planned } : { paid: Math.max(0, d.netPaid), planned: d.netPlanned });
+  const ref = B ? goalBrut() : +S.goal;
+  ['net', 'brut'].forEach(m => $('cm-' + m).classList.toggle('on', m === chartMode));
+  $('chart-title').textContent = B ? 'CA brut mensuel vs objectif' : 'Net mensuel vs objectif';
+  $('chart-sub').textContent = B ? 'Brut = ce que tu factures et encaisses, avant Urssaf, impôt et charges fixes. Le prévu se base sur l\'échéance des dossiers signés.'
+    : 'Net = CA encaissé × (1 - taux de charges) - charges fixes. Le prévu se base sur l\'échéance des dossiers signés.';
   stackChart({
     svg: $('chart'), tip: $('tip'), wrap: $('chart-wrap'), W: 720, H: 260, rows: data,
-    series: [{ key: 'paid', name: 'Net encaissé', color: 'var(--series-1)' }, { key: 'planned', name: 'Net prévu', color: 'var(--series-1-soft)' }],
-    fmt: eur, axisFmt: (v) => v.toLocaleString('fr-FR') + ' €', current: cur, ref: S.goal, refLabel: 'Objectif ' + eur(S.goal),
+    series: [{ key: 'paid', name: B ? 'Brut encaissé' : 'Net encaissé', color: 'var(--series-1)' }, { key: 'planned', name: B ? 'Brut prévu' : 'Net prévu', color: 'var(--series-1-soft)' }],
+    fmt: eur, axisFmt: (v) => v.toLocaleString('fr-FR') + ' €', current: cur, ref, refLabel: 'Objectif ' + eur(ref) + (B ? ' brut' : ''),
     tipTitle: (r) => r.label,
-    tipExtra: (r, tot) => `<div class="row"><span>CA brut encaissé</span><span>${eur(r.paid)}</span></div><div class="row"><span>Écart objectif</span><span>${eur(r.netPaid + r.netPlanned - S.goal)}</span></div>`,
+    tipExtra: (r, tot) => B ? `<div class="row"><span>Net correspondant</span><span>${eur(r.netPaid)}</span></div><div class="row"><span>Reste à facturer</span><span>${eur(Math.max(0, ref - r.paid - r.planned))}</span></div>`
+      : `<div class="row"><span>CA brut encaissé</span><span>${eur(r.paid)}</span></div><div class="row"><span>Écart objectif</span><span>${eur(r.netPaid + r.netPlanned - S.goal)}</span></div>`,
   });
+  // Combien facturer, et à combien de clients, pour tenir l'objectif ce mois-ci
+  const m = data.find(d => d.k === cur) || { paid: 0, planned: 0 }, left = Math.max(0, goalBrut() - m.paid - m.planned);
+  const paidD = state.dossiers.filter(d => d.statut === 'Payé' && isProspect(d)), basket = paidD.length ? paidD.reduce((a, d) => a + valEur(d), 0) / paidD.length : 0;
+  const video = 350 * (+S.usd || 1);
+  $('chart-need').innerHTML = `Pour <b>${eur(S.goal)} net</b> par mois, il faut <b>${eur(goalBrut())} de CA brut</b>. ` + (left
+    ? `Ce mois : ${eur(m.paid)} encaissés + ${eur(m.planned)} prévus, il reste <b>${eur(left)} à facturer</b>, soit <b>${Math.ceil(left / video)} vidéo${Math.ceil(left / video) > 1 ? 's' : ''} à 350 $</b> (${eur(video)})` + (basket ? ` ou <b>${Math.ceil(left / basket)} client${Math.ceil(left / basket) > 1 ? 's' : ''}</b> à ton panier moyen de ${eur(basket)}${paidD.length < 5 ? ' (peu de données : ' + paidD.length + ' dossiers payés)' : ''}` : '') + '.'
+    : `<span class="lvl-good">Objectif du mois couvert par l'encaissé et le prévu.</span>`);
   $('chart-table').innerHTML = '<tr><th>Mois</th><th class="num">CA brut</th><th class="num">Net encaissé</th><th class="num">Net prévu</th></tr>' +
     data.map(d => `<tr><td>${d.label}</td><td class="num">${eur(d.paid)}</td><td class="num">${eur(d.netPaid)}</td><td class="num">${eur(d.netPlanned)}</td></tr>`).join('');
 }
@@ -1900,6 +1922,7 @@ function setTimePeriod(p) {
   if (p === 'days') { renderDays(); renderTime('week'); } else renderTime();
 }
 ['days', 'week', 'month'].forEach(p => $('tp-' + p).onclick = () => setTimePeriod(p));
+['net', 'brut'].forEach(m => $('cm-' + m).onclick = () => { chartMode = m; localStorage.setItem('d2f-chart-mode', m); renderNetChart(); });
 $('g-days').addEventListener('click', e => {
   const n = +e.target.dataset.days; if (!n) return;
   gDays = n; $('g-days').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target)); renderPerso();
