@@ -237,6 +237,30 @@
   .mini-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 4px; }
   .mini-seg button { border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer; }
   .mini-seg button.on { background: var(--chip); color: var(--text); font-weight: 600; }
+  /* Sections argent, seuils, rentabilité, admin (2026-12-29) */
+  .kpis.five { grid-template-columns: repeat(5, 1fr); }
+  .kpi.click { cursor: pointer; }
+  .kpi.click:hover { border-color: var(--accent); }
+  .meter { position: relative; height: 12px; background: var(--chip); border-radius: 6px; margin: 8px 0 4px; overflow: visible; }
+  .meter > span { display: block; height: 100%; border-radius: 6px; background: var(--series-1); }
+  .meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: .55; }
+  .meter-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); }
+  .money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .money .mini .val { font-size: 22px; }
+  .money input { width: 100%; font-size: 18px; font-weight: 600; }
+  .alert { border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-top: 8px; background: var(--chip); }
+  .alert.warn { background: color-mix(in srgb, var(--warning) 22%, transparent); }
+  .alert.bad { background: color-mix(in srgb, var(--critical) 18%, transparent); }
+  .alert.good { background: color-mix(in srgb, var(--good) 16%, transparent); }
+  .lvl-good { color: var(--good-text); font-weight: 600; }
+  .lvl-warn { color: #a66a00; font-weight: 600; }
+  .lvl-bad { color: var(--critical); font-weight: 600; }
+  .fin-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; }
+  .fin-fields .fin-title { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--text); }
+  .admin-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 13px; align-items: center; }
+  details.more > summary { cursor: pointer; font-weight: 600; margin: 0 0 10px; color: var(--text-2); font-size: 13px; }
+  @media (max-width: 900px) { .kpis.five { grid-template-columns: repeat(2, 1fr); } .money { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .fin-fields { grid-template-columns: 1fr; } }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -503,17 +527,73 @@
     </div>
   </section>
 
+  <!-- Cette semaine : les chiffres qui demandent une action -->
+  <section class="kpis" id="week-strip"></section>
+
+  <div class="two">
+    <!-- Argent : les 3 chiffres du mois -->
+    <section class="card" id="money-card">
+      <h2>💶 Argent ce mois</h2>
+      <div class="sub">Les 3 chiffres à regarder chaque mois : encaissé, dû par les clients, disponible.</div>
+      <div class="money">
+        <div class="mini"><div class="label">Encaissé ce mois</div><div class="val" id="mo-in">-</div><div class="sub" id="mo-in-h"></div></div>
+        <div class="mini"><div class="label">Dû par les clients</div><div class="val" id="mo-due">-</div><div class="sub" id="mo-due-h"></div></div>
+        <div class="mini"><label class="label" for="mo-dispo">Sur le compte pro</label><input type="number" id="mo-dispo" min="0" step="10" placeholder="Saisir"><div class="sub" id="mo-dispo-h"></div></div>
+      </div>
+      <div class="alert" id="mo-prov"></div>
+      <div style="margin-top:10px">
+        <div class="sub" id="mo-res-t"></div>
+        <div class="meter"><span id="mo-res-bar" style="width:0%"></span></div>
+      </div>
+      <div class="alert warn" id="fin-setup" hidden>Pour suivre les acomptes, les factures et les demandes de témoignage, il faut ajouter 6 colonnes à ta base (une commande SQL à lancer une fois dans Supabase). Demande-moi la marche à suivre.</div>
+    </section>
+
+    <!-- Seuils de l'année -->
+    <section class="card" id="seuils-card">
+      <h2>📏 Seuils de l'année</h2>
+      <div class="sub">CA encaissé depuis le 1er janvier, comparé aux seuils 2026 des prestations de services (service-public.fr).</div>
+      <div style="margin-top:10px">
+        <div class="label sub">Franchise de TVA : 37 500 € (seuil de base) et 41 250 € (seuil majoré)</div>
+        <div class="meter"><span id="se-tva-bar" style="width:0%"></span><i id="se-tva-base"></i></div>
+        <div class="meter-legend"><span id="se-tva-l"></span><span>41 250 €</span></div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="label sub">Plafond de la micro-entreprise : 83 600 €</div>
+        <div class="meter"><span id="se-mic-bar" style="width:0%;background:var(--series-3)"></span></div>
+        <div class="meter-legend"><span id="se-mic-l"></span><span>83 600 €</span></div>
+      </div>
+      <div class="alert" id="se-msg"></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <!-- Rentabilité par dossier -->
+    <section class="card">
+      <h2>⏱️ Rentabilité par dossier</h2>
+      <div class="sub" id="pr-sub"></div>
+      <div class="table-scroll"><table id="profit-table"></table></div>
+    </section>
+    <!-- Rappels administratifs -->
+    <section class="card">
+      <h2>🗓️ Rappels administratifs</h2>
+      <div class="sub">Dates usuelles, à confirmer sur autoentrepreneur.urssaf.fr et impots.gouv.fr.</div>
+      <div id="admin-list"></div>
+    </section>
+  </div>
+
   <!-- KPI -->
+  <details class="more" id="more-kpis"><summary>Indicateurs détaillés</summary>
   <section class="kpis">
     <div class="kpi"><div class="label">CA encaissé ce mois (brut)</div><div class="val" id="k-ca">-</div><div class="hint" id="k-ca-h"></div></div>
     <div class="kpi"><div class="label">En cours (signé, non payé)</div><div class="val" id="k-pipe">-</div><div class="hint" id="k-pipe-h"></div></div>
-    <div class="kpi"><div class="label">Panier moyen</div><div class="val" id="k-basket">-</div><div class="hint">sur les dossiers payés</div></div>
+    <div class="kpi"><div class="label">Panier moyen</div><div class="val" id="k-basket">-</div><div class="hint" id="k-basket-h">sur les dossiers payés</div></div>
     <div class="kpi"><div class="label">Taux de closing</div><div class="val" id="k-conv">-</div><div class="hint" id="k-conv-h"></div></div>
     <div class="kpi"><div class="label">Taux horaire réel</div><div class="val" id="k-hour">-</div><div class="hint" id="k-hour-h"></div></div>
     <div class="kpi"><div class="label">Part de CA récurrent</div><div class="val" id="k-rec">-</div><div class="hint">3 derniers mois</div></div>
     <div class="kpi"><div class="label">Dossiers actifs</div><div class="val" id="k-active">-</div><div class="hint" id="k-active-h"></div></div>
     <div class="kpi"><div class="label">Délai moyen de paiement</div><div class="val" id="k-delay">-</div><div class="hint">1er contact → paiement</div></div>
   </section>
+  </details>
 
   <!-- Prospection -->
   <section class="card">
@@ -637,8 +717,12 @@
         <label>Charges fixes / mois (€)<input type="number" id="s-fixed" min="0" step="1"></label>
         <label>1 USD = ? EUR<input type="number" id="s-usd" min="0" step="0.01"></label>
         <label>Relances (jours entre 2 contacts)<input type="text" id="s-steps" placeholder="1,3,5,7,7,7,7,7"></label>
+        <label>Contacts visés par semaine<input type="number" id="s-week" min="0" step="1"></label>
+        <label>Prix plancher (€ de l'heure)<input type="number" id="s-floor" min="0" step="1"></label>
+        <label>Déclaration Urssaf<select id="s-urssaf"><option value="trimestrielle">Trimestrielle</option><option value="mensuelle">Mensuelle</option></select></label>
+        <label class="check" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="s-vl"> Versement libératoire de l'impôt (2,2 %)</label>
       </div>
-      <p class="sub">Taux de charges : cotisations URSSAF et impôt si versement libératoire. Valeur à vérifier selon ton statut. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...).</p>
+      <p class="sub">Taux de charges : cotisations Urssaf seules (25,6 % en BNC en 2026). La formation professionnelle (0,2 %) et le versement libératoire (2,2 %, si coché) s'y ajoutent dans les calculs. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...). Prix plancher : 44 € de l'heure d'après ton guide (305 € par jour).</p>
       <div class="actions">
         <button class="btn" id="btn-export">Exporter (sauvegarde)</button>
         <button class="btn" id="btn-import">Importer</button>
@@ -676,6 +760,15 @@
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
       <label>Payé le<input type="date" name="paye_le"></label>
       <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, déplacements..."></label>
+      <div class="full fin-fields" id="fin-fields" hidden>
+        <div class="fin-title">Facturation et suivi client</div>
+        <label>Acompte reçu (même devise)<input type="number" name="acompte" min="0" step="1" placeholder="30 à 50 % du devis"></label>
+        <label>Acompte reçu le<input type="date" name="acompte_le"></label>
+        <label>Facture envoyée le<input type="date" name="facture_le"></label>
+        <label>Paiement attendu le<input type="date" name="paiement_du" placeholder="30 jours après la facture"></label>
+        <label>Témoignage demandé le<input type="date" name="avis_le"></label>
+        <label>Recontacté le<input type="date" name="recontact_le"></label>
+      </div>
       <label class="full">Prochaine action<input name="action" placeholder="Relancer, envoyer le devis, tournage..."></label>
       <div class="full" id="dlg-links"></div>
       <label class="full">Notes<textarea name="notes" rows="5"></textarea></label>
@@ -696,8 +789,14 @@ const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas e
 const WON = ['Signé', 'En production', 'Livré', 'Payé'];
 const TYPES = ['Hôtel', 'Restaurant', 'Salle de sport', 'Studio pilates', 'Événement sportif', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
 const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Apify', 'Autre'];
-const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '1,3,5,7,7,7,7,7' };
+const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '1,3,5,7,7,7,7,7', weekGoal: 10, floorH: 44, urssafPeriod: 'trimestrielle', vl: true, paOk: false, dispo: null, dispoAt: null };
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
+// Facturation et suivi client : colonnes ajoutées le 2026-12-29 (masquées tant que la base ne les a pas)
+const FIN = ['acompte', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'];
+let hasFin = false;
+const allFields = () => hasFin ? FIELDS.concat(FIN) : FIELDS;
+// Seuils 2026 des prestations de services (service-public.fr F21746 et F32353, vérifiés le 29/12/2026)
+const TVA_BASE = 37500, TVA_MAJ = 41250, MICRO = 83600;
 const OPEN = ['Prospect', 'Devis envoyé'];
 const LEAD = 'À contacter';                             // lead pas encore contacté : hors stats, sans date de premier contact
 // Liens cliquables tirés des notes (URLs + ligne « Tél : »)
@@ -852,7 +951,7 @@ addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); 
 addEventListener('offline', syncStatus);
 // Cache local : l'appli s'ouvre tout de suite, même sans réseau
 function saveCache() {
-  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
   catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
 }
 function loadCache() {
@@ -860,7 +959,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!c || c.uid !== user.id) return false;
     Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
-    lastSync = c.at; return true;
+    lastSync = c.at; hasFin = !!c.hasFin; return true;
   } catch { return false; }
 }
 
@@ -880,6 +979,7 @@ async function loadAll() {
   const err = d.error || s.error || t.error;
   if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
   if (document.querySelector('#dlg[open]')) return; // ne pas bouger les données sous une fiche ouverte
+  if (d.data.length) hasFin = 'facture_le' in d.data[0];
   state.dossiers = rebase(d.data);
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
   state.sessions = t.data;
@@ -895,12 +995,12 @@ async function loadAll() {
 
 function cleanRow(fd) {
   const row = {};
-  FIELDS.forEach(f => {
+  allFields().forEach(f => {
     let v = fd[f];
     if (f === 'recurrent') v = !!v;
-    else if (['montant', 'heures'].includes(f)) v = v === '' || v == null ? null : +v;
+    else if (['montant', 'heures', 'acompte'].includes(f)) v = v === '' || v == null ? null : +v;
     else if (f === 'relances') v = Array.isArray(v) ? v : [];
-    else if (['cree', 'echeance', 'paye_le'].includes(f)) v = v || null;
+    else if (['cree', 'echeance', 'paye_le', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'].includes(f)) v = v || null;
     else v = v ?? null;
     row[f] = v;
   });
@@ -911,13 +1011,25 @@ function cleanRow(fd) {
 
 /* ---------- Calculs ---------- */
 const toEur = (d) => (+d.montant || 0) * (d.devise === 'USD' ? +state.settings.usd : 1);
-const netOf = (brut) => brut * (1 - state.settings.rate / 100);
+// Taux total prélevé sur l'encaissé : cotisations + formation pro (0,2 %) + versement libératoire si coché
+const totalRate = () => (+state.settings.rate || 0) + 0.2 + (state.settings.vl ? 2.2 : 0);
+const netOf = (brut) => brut * (1 - totalRate() / 100);
+const depEur = (d) => d.acompte_le ? (+d.acompte || 0) * (d.devise === 'USD' ? +state.settings.usd : 1) : 0;
+// Encaissements datés d'un dossier : l'acompte à sa date, puis le solde le jour du paiement
+function cashIn(d) {
+  const out = [], dep = depEur(d);
+  if (dep) out.push({ day: d.acompte_le, amt: dep });
+  if (d.statut === 'Payé' && d.paye_le) out.push({ day: d.paye_le, amt: Math.max(0, toEur(d) - dep) });
+  return out;
+}
+const cashBetween = (from, to) => state.dossiers.reduce((s, d) => s + cashIn(d).filter(c => c.day >= from && c.day <= to).reduce((a, c) => a + c.amt, 0), 0);
+const cashMonth = (k) => state.dossiers.reduce((s, d) => s + cashIn(d).filter(c => monthKey(c.day) === k).reduce((a, c) => a + c.amt, 0), 0);
 const trackedH = (id) => state.sessions.filter(s => s.dossier_id === id).reduce((a, s) => a + s.active_seconds, 0) / 3600;
 const hoursOf = (d) => (+d.heures || 0) + trackedH(d.id);
 
 function monthStats(k) {
-  const paid = state.dossiers.filter(d => d.statut === 'Payé' && monthKey(d.paye_le) === k).reduce((s, d) => s + toEur(d), 0);
-  const planned = state.dossiers.filter(d => SIGNED.includes(d.statut) && monthKey(d.echeance) === k).reduce((s, d) => s + toEur(d), 0);
+  const paid = cashMonth(k);
+  const planned = state.dossiers.filter(d => SIGNED.includes(d.statut) && monthKey(d.echeance) === k).reduce((s, d) => s + Math.max(0, toEur(d) - depEur(d)), 0);
   const netPaid = netOf(paid) - (+state.settings.fixed || 0);
   return { paid, planned, netPaid, netPlanned: netOf(planned) };
 }
@@ -989,6 +1101,7 @@ function render() {
   $('k-pipe').textContent = eur(signed.reduce((s, d) => s + toEur(d), 0));
   $('k-pipe-h').textContent = signed.length + ' dossier' + (signed.length > 1 ? 's' : '');
   $('k-basket').textContent = paidD.length ? eur(basket) : '-';
+  $('k-basket-h').textContent = 'sur ' + paidD.length + ' dossier' + (paidD.length > 1 ? 's' : '') + ' payé' + (paidD.length > 1 ? 's' : '');
   const won = D.filter(d => WON.includes(d.statut)).length, lost = D.filter(d => d.statut === 'Perdu').length;
   $('k-conv').textContent = won + lost ? pct(won / (won + lost)) : '-';
   $('k-conv-h').textContent = won + ' gagné' + (won > 1 ? 's' : '') + ', ' + lost + ' perdu' + (lost > 1 ? 's' : '');
@@ -1015,6 +1128,11 @@ function render() {
   renderRows();
   renderCrm();
   renderTodo();
+  renderMoney();
+  renderSeuils();
+  renderProfit();
+  renderAdmin();
+  renderWeek();
   renderPerso();
 }
 
@@ -1436,10 +1554,17 @@ function openForm(d) {
   form.reset();
   const last = JSON.parse(localStorage.getItem('d2f-last') || '{}');
   const v = d || { devise: 'EUR', statut: 'Prospect', cree: todayStr(), type: last.type, source: last.source };
+  // Une valeur hors liste (ancienne source, type saisi par script) garde son choix, sinon l'enregistrement l'effacerait
+  [['ch-type', 'type'], ['ch-statut', 'statut'], ['ch-source', 'source'], ['ch-devise', 'devise']].forEach(([id, n]) => {
+    $(id).querySelectorAll('label.extra').forEach(l => l.remove());
+    if (v[n] && ![...$(id).querySelectorAll('input')].some(i => i.value === v[n])) $(id).insertAdjacentHTML('beforeend', `<label class="extra"><input type="radio" name="${n}" value="${esc(v[n])}"><span>${esc(v[n])}</span></label>`);
+  });
   FIELDS.filter(f => !['recurrent', 'relances'].includes(f)).forEach(f => { if (v[f] != null) form[f].value = v[f]; });
   form.relances.value = (v.relances || []).length || '';
   form.recurrent.checked = !!v.recurrent;
   $('dlg-links').innerHTML = linksHtml(v);
+  $('fin-fields').hidden = !hasFin;
+  if (hasFin) FIN.forEach(f => { form[f].value = v[f] ?? ''; });
   $('dlg').returnValue = '';
   $('dlg').showModal();
 }
@@ -1451,13 +1576,14 @@ $('dlg').addEventListener('close', async () => {
   if (fd.statut === 'Payé' && !fd.paye_le) fd.paye_le = todayStr();
   if (fd.statut === LEAD && !editingId) fd.cree = '';
   if (fd.statut !== LEAD && !fd.cree) fd.cree = todayStr();
+  if (hasFin && fd.facture_le && !fd.paiement_du) fd.paiement_du = addDays(fd.facture_le, 30); // à défaut d'accord : 30 jours
   const row = cleanRow(fd);
   if (editingId) {
     const d = state.dossiers.find(x => x.id === editingId); if (!d) return;
     // Seuls les champs modifiés partent en base : un autre appareil ou un script peut avoir changé le reste entre-temps.
     const patch = {};
     const nv = (v) => JSON.stringify(v === '' || v === undefined ? null : v);
-    FIELDS.forEach(f => { if (nv(row[f]) !== nv(d[f])) patch[f] = row[f]; });
+    allFields().forEach(f => { if (nv(row[f]) !== nv(d[f])) patch[f] = row[f]; });
     if (Object.keys(patch).length) commit(d, patch, d.client + ' : modifié');
   } else {
     row.id = uuid();
@@ -1514,6 +1640,123 @@ const cardBtn = (d) => d.statut === LEAD ? `<div style="margin-top:6px"><button 
   : OPEN.includes(d.statut) ? `<div style="margin-top:6px"><button class="btn small" data-act="rel" data-id="${d.id}" title="Noter une relance faite aujourd'hui">✓ Relancé</button></div>` : '';
 
 /* ---------- To-do (relances) ---------- */
+/* ---------- Argent, seuils, rentabilité, admin, semaine (recherche du 29/12/2026) ---------- */
+const yearOf = () => +todayStr().slice(0, 4);
+const dueList = () => state.dossiers.filter(d => !['Payé', 'Perdu', LEAD].includes(d.statut) && (d.facture_le || d.statut === 'Livré'));
+function renderMoney() {
+  const S = state.settings, cur = monthKey(todayStr()), today = todayStr();
+  const inM = cashMonth(cur);
+  $('mo-in').textContent = eur(inM);
+  $('mo-in-h').textContent = 'objectif brut ≈ ' + eur((+S.goal + (+S.fixed || 0)) / (1 - totalRate() / 100));
+  const due = dueList(), dueAmt = due.reduce((s, d) => s + Math.max(0, toEur(d) - depEur(d)), 0);
+  const late = due.filter(d => d.paiement_du && d.paiement_du < today);
+  const coming = state.dossiers.filter(d => ['Signé', 'En production'].includes(d.statut)).reduce((s, d) => s + Math.max(0, toEur(d) - depEur(d)), 0);
+  $('mo-due').textContent = eur(dueAmt);
+  $('mo-due-h').innerHTML = (late.length ? `<span class="late">${late.length} en retard</span> · ` : '') + eur(coming) + ' encore à facturer (signé)';
+  if (document.activeElement !== $('mo-dispo')) $('mo-dispo').value = S.dispo ?? '';
+  $('mo-dispo-h').textContent = S.dispoAt ? 'saisi le ' + fmtDate(S.dispoAt) : 'à mettre à jour chaque mois';
+  const y = yearOf(), ytd = cashBetween(y + '-01-01', y + '-12-31'), r = totalRate();
+  $('mo-prov').innerHTML = `<strong>À mettre de côté ce mois : ${eur(inM * r / 100)}</strong> (${r.toLocaleString('fr-FR')} % de l'encaissé, pour l'Urssaf${S.vl ? ' et l\'impôt' : ''}). Depuis le 1er janvier : ${eur(ytd * r / 100)}.`;
+  const target = 3 * ((+S.goal || 0) + (+S.fixed || 0)), dispo = +S.dispo || 0;
+  $('mo-res-t').textContent = 'Réserve de 3 mois (3 × ton salaire visé + charges fixes) : ' + eur(dispo) + ' sur ' + eur(target) + (S.dispo == null ? ' · saisis ton solde pour la suivre' : '');
+  $('mo-res-bar').style.width = Math.min(100, target ? dispo / target * 100 : 0) + '%';
+  $('fin-setup').hidden = hasFin;
+}
+function renderSeuils() {
+  const y = yearOf(), today = todayStr();
+  const ytd = cashBetween(y + '-01-01', y + '-12-31'), prev = cashBetween((y - 1) + '-01-01', (y - 1) + '-12-31');
+  const start = new Date(y, 0, 1), doy = Math.max(1, Math.round((new Date(today + 'T00:00') - start) / 86400000) + 1), len = (y % 4 === 0 ? 366 : 365);
+  const proj = ytd / doy * len;
+  $('se-tva-bar').style.width = Math.min(100, ytd / TVA_MAJ * 100) + '%';
+  $('se-tva-bar').style.background = ytd > TVA_MAJ ? 'var(--critical)' : ytd > TVA_BASE ? 'var(--warning)' : 'var(--series-1)';
+  $('se-tva-base').style.left = (TVA_BASE / TVA_MAJ * 100) + '%';
+  $('se-tva-l').textContent = eur(ytd) + ' encaissés en ' + y;
+  $('se-mic-bar').style.width = Math.min(100, ytd / MICRO * 100) + '%';
+  $('se-mic-l').textContent = pct(ytd / MICRO) + ' du plafond';
+  let cls = 'good', msg;
+  if (prev > TVA_BASE) { cls = 'bad'; msg = `CA ${y - 1} : ${eur(prev)}, au-dessus de 37 500 € : la franchise de TVA ne s'applique plus en ${y}. Vérifie ta situation sur impots.gouv.fr.`; }
+  else if (ytd > TVA_MAJ) { cls = 'bad'; msg = 'Seuil majoré dépassé : la TVA est due depuis le jour du dépassement. Facture la TVA dès maintenant.'; }
+  else if (ytd > TVA_BASE) { cls = 'warn'; msg = `Entre les deux seuils : franchise gardée jusqu'au 31/12, TVA à facturer dès le 1er janvier ${y + 1}. Au-delà de 41 250 € cette année, elle serait due tout de suite.`; }
+  else if (proj > TVA_BASE && ytd > 0) {
+    const cross = new Date(start); cross.setDate(cross.getDate() + Math.ceil(TVA_BASE / (ytd / doy)));
+    cls = 'warn'; msg = `À ce rythme (${eur(proj)} sur l'année), tu dépasses 37 500 € vers le ${cross.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. Prévois l'impact de la TVA dans tes prix, surtout pour les particuliers.`;
+  } else msg = `À ce rythme : ${eur(proj)} sur l'année. Reste ${eur(Math.max(0, TVA_BASE - ytd))} avant le seuil de TVA. Ton objectif de 2 000 € net par mois correspond à environ 36 700 € de CA par an : juste sous ce seuil.`;
+  $('se-msg').className = 'alert ' + cls; $('se-msg').textContent = msg;
+}
+function renderProfit() {
+  const floor = +state.settings.floorH || 44;
+  const list = state.dossiers.filter(d => !['Perdu', LEAD].includes(d.statut) && hoursOf(d) > 0 && +d.montant > 0)
+    .map(d => ({ d, h: hoursOf(d), e: toEur(d) })).map(x => ({ ...x, ph: x.e / x.h })).sort((a, b) => a.ph - b.ph);
+  $('pr-sub').textContent = 'Prix réel de l\'heure (montant ÷ heures du timer et heures saisies), comparé à ton plancher de ' + floor + ' € de l\'heure.';
+  if (!list.length) { $('profit-table').innerHTML = '<tr><td class="empty">Relie tes sessions de montage à tes dossiers (ou saisis les heures) pour voir leur rentabilité.</td></tr>'; return; }
+  $('profit-table').innerHTML = '<tr><th>Dossier</th><th class="num">Montant</th><th class="num">Heures</th><th class="num">€ / h</th><th class="num">Prix au plancher</th></tr>' +
+    list.map(({ d, h, e, ph }) => { const c = ph >= floor ? 'lvl-good' : ph >= floor * 0.7 ? 'lvl-warn' : 'lvl-bad';
+      return `<tr data-edit="${d.id}" style="cursor:pointer"><td>${esc(d.client)}</td><td class="num">${eur(e)}</td><td class="num">${fmtH(h)}</td><td class="num ${c}">${Math.round(ph)} €</td><td class="num">${eur(h * floor)}</td></tr>`; }).join('');
+}
+function nextUrssaf() {
+  const t = new Date(todayStr() + 'T00:00'), y = t.getFullYear(), m = t.getMonth();
+  if (state.settings.urssafPeriod === 'mensuelle') {
+    const from = new Date(y, m - 1, 1), to = new Date(y, m, 0), dl = new Date(y, m + 1, 0);
+    return { from: ymd(from), to: ymd(to), dl: ymd(dl), label: MONTHS[from.getMonth()] + ' ' + from.getFullYear() };
+  }
+  // Trimestre précédent tant que sa date limite (fin du 1er mois du trimestre en cours) n'est pas passée, sinon trimestre en cours
+  const q = Math.floor(m / 3), prevDl = new Date(y, q * 3 + 1, 0);
+  const cur = t > prevDl, base = cur ? q * 3 : (q - 1) * 3;
+  const from = new Date(y, base, 1), to = new Date(y, base + 3, 0), dl = new Date(y, base + 4, 0);
+  return { from: ymd(from), to: ymd(to), dl: ymd(dl), label: MONTHS[from.getMonth()] + ' à ' + MONTHS[to.getMonth()] + ' ' + to.getFullYear() + (cur ? ' (en cours)' : '') };
+}
+function renderAdmin() {
+  const u = nextUrssaf(), ca = cashBetween(u.from, u.to), S = state.settings;
+  const days = Math.round((new Date(u.dl + 'T00:00') - new Date(todayStr() + 'T00:00')) / 86400000);
+  const rows = [
+    [`<strong>Déclaration Urssaf (${S.urssafPeriod})</strong><div class="sub">CA à déclarer pour ${u.label} : ${eur(ca)} · cotisations estimées ${eur(ca * ((+S.rate || 0) + 0.2) / 100)}${S.vl ? ' + impôt ' + eur(ca * 0.022) : ''}</div>`,
+      `<span class="${days <= 7 ? 'late' : 'sub'}">avant le ${fmtDate(u.dl)}${days >= 0 ? ' (' + days + ' j)' : ''}</span>`],
+    [`<strong>Facture électronique</strong><div class="sub">Réception obligatoire depuis le 1er sept. 2026, émission à partir du 1er sept. 2027 : choisis une plateforme agréée.</div>`,
+      `<label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="adm-pa" ${S.paOk ? 'checked' : ''}> Plateforme choisie</label>`],
+    [`<strong>CFE</strong><div class="sub">Avis en novembre, paiement au 15 décembre (exonérée l'année de création).</div>`, '<span class="sub">chaque année</span>'],
+  ];
+  $('admin-list').innerHTML = rows.map(([a, b]) => `<div class="admin-row"><div>${a}</div><div>${b}</div></div>`).join('');
+}
+function weekContacts() {
+  const P = 'week';
+  const prospects = state.dossiers.filter(isProspect);
+  return prospects.filter(d => d.statut !== LEAD && inPeriod(d.cree, P)).length + prospects.reduce((s, d) => s + relancesOf(d).filter(x => inPeriod(x, P)).length, 0);
+}
+function renderWeek() {
+  const S = state.settings, goal = +S.weekGoal || 10, n = weekContacts(), today = todayStr();
+  const relDue = state.dossiers.filter(d => { const nr = nextRelance(d); return nr && nr.due <= today; }).length;
+  const fu = followUps().length;
+  const dueAmt = dueList().reduce((s, d) => s + Math.max(0, toEur(d) - depEur(d)), 0);
+  const tiles = [
+    { l: 'Contacts cette semaine', v: n + ' <small>/ ' + goal + '</small>', h: `<div class="meter" style="margin:6px 0 0"><span style="width:${Math.min(100, n / goal * 100)}%;background:${n >= goal ? 'var(--good)' : 'var(--series-1)'}"></span></div>`, tab: 'crm' },
+    { l: 'Relances à faire', v: relDue, h: relDue ? 'aujourd\'hui ou en retard' : 'rien en retard', tab: 'crm' },
+    { l: 'Factures et suivi client', v: fu, h: fu ? 'acompte, facture, témoignage...' : 'rien à faire', tab: 'crm' },
+    { l: 'Dû par les clients', v: eur(dueAmt), h: 'livré ou facturé, non payé' },
+  ];
+  $('week-strip').innerHTML = tiles.map(t => `<div class="kpi${t.tab ? ' click' : ''}"${t.tab ? ` data-go="${t.tab}"` : ''}><div class="label">${t.l}</div><div class="val">${t.v}</div><div class="hint">${t.h}</div></div>`).join('');
+}
+// Tâches argent et fidélisation (règles 5, 6 et 8 du guide)
+function followUps() {
+  if (!hasFin) return [];
+  const today = todayStr(), out = [];
+  for (const d of state.dossiers) {
+    if (d.type === 'Montage YouTube' || [LEAD, 'Perdu'].includes(d.statut)) continue;
+    if (['Signé', 'En production'].includes(d.statut) && +d.montant > 0 && !d.acompte_le)
+      out.push({ d, k: 'dep', what: 'Acompte à demander (30 à 50 % du devis) avant de commencer', btns: `<button class="btn small" data-act="open" data-id="${d.id}">Saisir l'acompte</button>` });
+    if (d.statut === 'Livré' && !d.facture_le)
+      out.push({ d, k: 'fac', what: 'Facturer aujourd\'hui (règle : facture le jour de la livraison)', btns: `<button class="btn small" data-act="facture" data-id="${d.id}">✓ Facture envoyée</button>` });
+    if (d.facture_le && d.statut !== 'Payé' && d.paiement_du && d.paiement_du < today)
+      out.push({ d, k: 'late', what: `<span class="late">Paiement en retard de ${daysSince(d.paiement_du)} j</span> : relancer (pénalités de retard, et 40 € d'indemnité si client pro)`, btns: `<button class="btn small" data-act="paid" data-id="${d.id}">✓ Payé</button>` });
+    if (['Livré', 'Payé'].includes(d.statut) && !d.avis_le)
+      out.push({ d, k: 'avis', what: 'Demander un témoignage et « qui d\'autre pourrait en avoir besoin ? »', btns: `<button class="btn small" data-act="avis" data-id="${d.id}">✓ Demandé</button>` });
+    const lastC = [d.paye_le, d.recontact_le].filter(Boolean).sort().pop();
+    if (d.statut === 'Payé' && !d.recurrent && lastC && daysSince(lastC) >= 75)
+      out.push({ d, k: 'rec', what: `Recontacter : dernier échange il y a ${daysSince(lastC)} j (tous les 2 à 3 mois)`, btns: `<button class="btn small" data-act="recontact" data-id="${d.id}">✓ Recontacté</button>` });
+  }
+  const order = { late: 0, fac: 1, dep: 2, avis: 3, rec: 4 };
+  return out.sort((a, b) => order[a.k] - order[b.k]);
+}
+
 function renderTodo() {
   const today = todayStr(), S = relSteps();
   const items = state.dossiers.map(d => ({ d, nr: nextRelance(d) })).filter(x => x.nr).sort((a, b) => a.nr.due.localeCompare(b.nr.due));
@@ -1530,8 +1773,11 @@ function renderTodo() {
     return `<div class="todo-item" data-open="${d.id}"><div><strong>${esc(d.client)}</strong> <span class="tag">${esc(d.statut)}</span><div class="what">${what}</div>${d.action ? `<div class="what">${esc(d.action)}</div>` : ''}${linksHtml(d)}</div><div class="btns">${btns}</div></div>`;
   };
   const sportN = leads.filter(d => SPORT_TYPES.includes(d.type)).length;
+  const fu = followUps();
+  const fuRow = (x) => `<div class="todo-item" data-open="${x.d.id}"><div><strong>${esc(x.d.client)}</strong> <span class="tag">${esc(x.d.statut)}</span><div class="what">${x.what}</div></div><div class="btns">${x.btns}</div></div>`;
   $('crm-todo').innerHTML =
-    `<div class="todo-group"><h3>Aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui. 👌</div>'}</div>` +
+    (fu.length ? `<div class="todo-group"><h3>Argent et clients (${fu.length})</h3>${fu.map(fuRow).join('')}</div>` : '') +
+    `<div class="todo-group"><h3>Relances, aujourd'hui (${due.length})</h3>${due.map(x => row(x, true)).join('') || '<div class="todo-empty">Aucune relance à faire aujourd\'hui. 👌</div>'}</div>` +
     (soon.length ? `<details class="todo-group data"><summary><strong>Dans les 7 prochains jours (${soon.length})</strong> · prochaine le ${fmtDate(soon[0].nr.due)}</summary>${soon.map(x => row(x, true)).join('')}</details>` : '') +
     (leads.length ? `<div class="todo-group"><h3>Premiers contacts</h3><div class="todo-empty">${leads.length - sportN} restaurant${leads.length - sportN > 1 ? 's' : ''}${sportN ? ' et ' + sportN + ' lead' + (sportN > 1 ? 's' : '') + ' sport' : ''} dans « À contacter ». Commence par les priorités A, puis clique « ✓ Contacté » sur la carte.</div></div>` : '');
 }
@@ -1541,6 +1787,11 @@ async function quickAct(id, act) {
   if (act === 'contact') { patch = withFirstContact(d, { statut: 'Prospect' }); msg = d.client + ' : contacté'; }
   else if (act === 'rel') { patch = { relances: [...relancesOf(d), todayStr()].sort() }; msg = d.client + ' : relance notée'; }
   else if (act === 'lost') { patch = { statut: 'Perdu' }; msg = d.client + ' : classé perdu'; }
+  else if (act === 'facture') { patch = { facture_le: todayStr() }; if (!d.paiement_du) patch.paiement_du = addDays(todayStr(), 30); msg = d.client + ' : facture envoyée, paiement attendu le ' + fmtDate(patch.paiement_du || d.paiement_du); }
+  else if (act === 'paid') { patch = { statut: 'Payé', paye_le: todayStr() }; msg = d.client + ' : payé'; }
+  else if (act === 'avis') { patch = { avis_le: todayStr() }; msg = d.client + ' : témoignage demandé'; }
+  else if (act === 'recontact') { patch = { recontact_le: todayStr() }; msg = d.client + ' : recontacté'; }
+  else if (act === 'open') { openForm(d); return; }
   commit(d, patch, msg);
 }
 const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
@@ -1672,15 +1923,26 @@ $('theme-seg').addEventListener('click', e => { const b = e.target.closest('[dat
 applyTheme(localStorage.getItem('d2f-theme') || 'auto');
 showTab(localStorage.getItem('d2f-tab'));
 
-const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps' };
-const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => $(id).value = state.settings[key]);
+const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps',
+  's-week': 'weekGoal', 's-floor': 'floorH', 's-urssaf': 'urssafPeriod', 's-vl': 'vl' };
+const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!state.settings[key]; else el.value = state.settings[key] ?? ''; });
+async function saveSettings() { try { await run(sb.from('settings').upsert({ user_id: user.id, data: state.settings }), 'réglages enregistrés'); } catch {} }
 Object.entries(settingsMap).forEach(([id, key]) => {
-  $(id).addEventListener('change', async e => {
-    state.settings[key] = e.target.type === 'number' ? +e.target.value || 0 : e.target.value;
-    render();
-    try { await run(sb.from('settings').upsert({ user_id: user.id, data: state.settings })); } catch {}
+  $(id).addEventListener('change', e => {
+    state.settings[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value || 0 : e.target.value;
+    render(); saveSettings();
   });
 });
+$('mo-dispo').addEventListener('change', e => {
+  state.settings.dispo = e.target.value === '' ? null : +e.target.value; state.settings.dispoAt = todayStr();
+  render(); saveSettings();
+});
+$('admin-list').addEventListener('change', e => { if (e.target.id === 'adm-pa') { state.settings.paOk = e.target.checked; saveSettings(); } });
+$('week-strip').addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { showTab(t.dataset.go); window.scrollTo({ top: 0 }); } });
+$('profit-table').addEventListener('click', e => { const r = e.target.closest('[data-edit]'); if (r) openForm(state.dossiers.find(d => d.id === r.dataset.edit)); });
+const moreK = $('more-kpis');
+moreK.open = localStorage.getItem('d2f-more-kpis') !== '0';
+moreK.addEventListener('toggle', () => localStorage.setItem('d2f-more-kpis', moreK.open ? '1' : '0'));
 
 $('btn-export').onclick = () => {
   const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), ...state }, null, 2)], { type: 'application/json' });
