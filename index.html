@@ -261,6 +261,27 @@
   details.more > summary { cursor: pointer; font-weight: 600; margin: 0 0 10px; color: var(--text-2); font-size: 13px; }
   @media (max-width: 900px) { .kpis.five { grid-template-columns: repeat(2, 1fr); } .money { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 640px) { .fin-fields { grid-template-columns: 1fr; } }
+  /* Calculateur, check-list, patron, tests, secteurs */
+  .calc { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; }
+  .calc .fin-title, .ckl .fin-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .formules { display: flex; flex-wrap: wrap; gap: 6px; }
+  .formules button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; padding: 6px 12px; min-height: 40px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; }
+  .formules button b { display: block; font-size: 15px; }
+  .formules button:hover { border-color: var(--accent); }
+  .ckl { display: grid; gap: 4px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; }
+  .ckl label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); min-height: 36px; }
+  .ckl input { width: 20px; height: 20px; accent-color: var(--good); }
+  .ckl small { color: var(--text-2); margin-left: auto; }
+  .boss { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .boss label.tog { display: flex; align-items: center; gap: 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-height: 48px; cursor: pointer; }
+  .boss label.tog:has(input:checked) { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
+  .boss label.tog input { width: 20px; height: 20px; accent-color: var(--good); }
+  .boss .numf { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+  .test-item { padding: 10px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .test-item .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .test-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; margin-top: 10px; align-items: end; }
+  .test-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+  @media (max-width: 900px) { .boss { grid-template-columns: 1fr 1fr; } .test-form { grid-template-columns: 1fr 1fr; } }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -436,6 +457,13 @@
 
   <!-- ================= PERSO ================= -->
   <div id="view-perso" hidden>
+    <section class="card" id="boss-card">
+      <h2>🧭 Semaine du patron</h2>
+      <div class="sub">Règles 1, 6 et 9 du guide : une demi-journée « patron » sans montage, un jour sans travail, moins de 50 h, un salaire fixe chaque mois.</div>
+      <div class="boss" id="boss"></div>
+      <div class="alert" id="boss-msg" hidden></div>
+      <details class="data"><summary>Les 8 dernières semaines</summary><div class="table-scroll"><table id="boss-table"></table></div></details>
+    </section>
     <p class="sub" id="g-sync" style="margin:0 0 10px"></p>
     <section class="kpis" id="g-tiles"></section>
 
@@ -583,6 +611,25 @@
     </section>
   </div>
 
+  <div class="two">
+    <section class="card">
+      <h2>🧪 Tests d'offre</h2>
+      <div class="sub">Règle 2 : une nouvelle offre ou un nouveau prix est une hypothèse. 5 à 10 prospects, seuil de réussite fixé avant. Mets le nom de l'offre dans le champ « Offre » des dossiers concernés.</div>
+      <div id="tests-list"></div>
+      <form class="test-form" id="test-form">
+        <label>Offre testée<input name="offre" required placeholder="ex. Pack réseaux 4 vidéos"></label>
+        <label>Prospects visés<input name="cible" type="number" min="1" value="8"></label>
+        <label>Signés pour réussir<input name="seuil" type="number" min="1" value="2"></label>
+        <button class="btn primary">Lancer</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>🧭 Secteurs</h2>
+      <div class="sub" id="sec-sub"></div>
+      <div class="table-scroll"><table id="sec-table"></table></div>
+    </section>
+  </div>
+
   <!-- KPI -->
   <details class="more" id="more-kpis"><summary>Indicateurs détaillés</summary>
   <section class="kpis">
@@ -723,10 +770,11 @@
         <label>Relances (jours entre 2 contacts)<input type="text" id="s-steps" placeholder="1,3,5,7,7,7,7,7"></label>
         <label>Contacts visés par semaine<input type="number" id="s-week" min="0" step="1"></label>
         <label>Prix plancher (€ de l'heure)<input type="number" id="s-floor" min="0" step="1"></label>
+        <label>Formules du devis (× plancher)<input type="text" id="s-formules" placeholder="1,1.3,1.6"></label>
         <label>Déclaration Urssaf<select id="s-urssaf"><option value="trimestrielle">Trimestrielle</option><option value="mensuelle">Mensuelle</option></select></label>
         <label class="check" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="s-vl"> Versement libératoire de l'impôt (2,2 %)</label>
       </div>
-      <p class="sub">Taux de charges : cotisations Urssaf seules (25,6 % en BNC en 2026). La formation professionnelle (0,2 %) et le versement libératoire (2,2 %, si coché) s'y ajoutent dans les calculs. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...). Prix plancher : 44 € de l'heure d'après ton guide (305 € par jour).</p>
+      <p class="sub">Taux de charges : cotisations Urssaf seules (25,6 % en BNC en 2026). La formation professionnelle (0,2 %) et le versement libératoire (2,2 %, si coché) s'y ajoutent dans les calculs. Charges fixes : abonnements (Epidemic Sound, logiciels, téléphone...). Prix plancher : 44 € de l'heure d'après ton guide (305 € par jour). Formules du calculateur de devis : multiplicateurs du plancher.</p>
       <div class="actions">
         <button class="btn" id="btn-export">Exporter (sauvegarde)</button>
         <button class="btn" id="btn-import">Importer</button>
@@ -754,9 +802,14 @@
     <div class="grid-form">
       <label class="full">Client<input name="client" required></label>
       <div class="chipf full">Type<div class="chips" id="ch-type"></div></div>
-      <label>Offre<input name="offre" placeholder="Vidéo cinématique, aftermovie, montage..."></label>
+      <label>Offre<input name="offre" list="offres-dl" placeholder="Vidéo cinématique, aftermovie, montage..."><datalist id="offres-dl"></datalist></label>
       <label>Montant<input type="number" name="montant" min="0" step="1"></label>
       <div class="chipf">Devise<div class="chips" id="ch-devise"></div></div>
+      <div class="full calc" id="calc">
+        <div class="fin-title">Calculateur de devis (règle 4 : jamais sous le plancher, toujours 3 formules)</div>
+        <label>Heures prévues (pré-prod, tournage, montage)<input type="number" name="prevu_h" min="0" step="0.5" placeholder="ex. 10"></label>
+        <div id="calc-out" class="sub"></div>
+      </div>
       <div class="chipf full">Statut<div class="chips" id="ch-statut"></div></div>
       <div class="chipf full">Source<div class="chips" id="ch-source"></div></div>
       <label>Premier contact le<input type="date" name="cree"></label>
@@ -764,6 +817,7 @@
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
       <label>Payé le<input type="date" name="paye_le"></label>
       <label>Heures hors tracker<input type="number" name="heures" min="0" step="0.5" placeholder="tournage, pré-prod, déplacements..."><span id="dlg-tracked" style="font-size:12px"></span></label>
+      <div class="full ckl" id="ckl" hidden><div class="fin-title">Check-list du dossier (règles 6 et 8)</div><div id="ckl-items"></div></div>
       <div class="full fin-fields" id="fin-fields" hidden>
         <div class="fin-title">Facturation et suivi client</div>
         <label>Acompte reçu (même devise)<input type="number" name="acompte" min="0" step="1" placeholder="30 à 50 % du devis"></label>
@@ -797,13 +851,18 @@ const SIGNED = ['Signé', 'En production', 'Livré'];       // gagné mais pas e
 const WON = ['Signé', 'En production', 'Livré', 'Payé'];
 const TYPES = ['Hôtel', 'Restaurant', 'Salle de sport', 'Studio pilates', 'Événement sportif', 'Sportif', 'Particulier', 'Montage YouTube', 'Autre'];
 const SOURCES = ['Porte-à-porte', 'Téléphone', 'LinkedIn', 'Instagram', 'Recommandation', 'Client existant', 'Apify', 'Autre'];
-const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '1,3,5,7,7,7,7,7', weekGoal: 10, floorH: 44, urssafPeriod: 'trimestrielle', vl: true, paOk: false, dispo: null, dispoAt: null };
+const DEFAULT_SETTINGS = { goal: 2000, goalDate: '2027-03-03', rate: 25.6, fixed: 0, usd: 0.86, relSteps: '1,3,5,7,7,7,7,7', weekGoal: 10, floorH: 44, formules: '1,1.3,1.6', tests: [], boss: {}, salary: {}, urssafPeriod: 'trimestrielle', vl: true, paOk: false, dispo: null, dispoAt: null };
 const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'source', 'cree', 'echeance', 'paye_le', 'heures', 'action', 'notes', 'recurrent', 'relances'];
 // Facturation et suivi client : colonnes ajoutées le 2026-12-29 (masquées tant que la base ne les a pas)
 const FIN = ['acompte', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'];
 const EURF = ['acompte_eur', 'recu_eur'];               // montants réellement reçus en euros (dossiers en devise)
-let hasFin = false, hasEur = false;
-const allFields = () => FIELDS.concat(hasFin ? FIN : [], hasEur ? EURF : []);
+const PLANF = ['prevu_h', 'checklist'];                // heures prévues au devis, check-list du dossier (jsonb)
+let hasFin = false, hasEur = false, hasPlan = false;
+const allFields = () => FIELDS.concat(hasFin ? FIN : [], hasEur ? EURF : [], hasPlan ? PLANF : []);
+const CK = [['brief', 'Brief écrit reçu'], ['devis', 'Devis signé, livrables écrits'], ['acompte', 'Acompte reçu (30 à 50 %)'], ['revisions', '2 tours de révisions annoncés'],
+  ['valideur', 'Un seul valideur côté client'], ['extras', 'Extras chiffrés par écrit avant de les faire'], ['finaux', 'Fichiers finaux envoyés après le paiement']];
+const ckOf = (d) => (d.checklist && typeof d.checklist === 'object') ? d.checklist : {};
+const ckNorm = (o) => JSON.stringify(Object.fromEntries(CK.map(([k]) => [k, (o || {})[k] || null]).filter(([, v]) => v)));
 // Seuils 2026 des prestations de services (service-public.fr F21746 et F32353, vérifiés le 29/12/2026)
 const TVA_BASE = 37500, TVA_MAJ = 41250, MICRO = 83600;
 const OPEN = ['Prospect', 'Devis envoyé'];
@@ -960,7 +1019,7 @@ addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); 
 addEventListener('offline', syncStatus);
 // Cache local : l'appli s'ouvre tout de suite, même sans réseau
 function saveCache() {
-  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, hasPlan, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
   catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
 }
 function loadCache() {
@@ -968,7 +1027,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!c || c.uid !== user.id) return false;
     Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
-    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; state.storedKeys = c.storedKeys || []; return true;
+    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; hasPlan = !!c.hasPlan; state.storedKeys = c.storedKeys || []; return true;
   } catch { return false; }
 }
 
@@ -988,7 +1047,7 @@ async function loadAll() {
   const err = d.error || s.error || t.error;
   if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
   if (document.querySelector('#dlg[open]')) return; // ne pas bouger les données sous une fiche ouverte
-  if (d.data.length) { hasFin = 'facture_le' in d.data[0]; hasEur = 'recu_eur' in d.data[0]; }
+  if (d.data.length) { hasFin = 'facture_le' in d.data[0]; hasEur = 'recu_eur' in d.data[0]; hasPlan = 'checklist' in d.data[0]; }
   state.dossiers = rebase(d.data);
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
   state.storedKeys = Object.keys(s.data?.data || {});
@@ -1008,7 +1067,8 @@ function cleanRow(fd) {
   allFields().forEach(f => {
     let v = fd[f];
     if (f === 'recurrent') v = !!v;
-    else if (['montant', 'heures', 'acompte', 'acompte_eur', 'recu_eur'].includes(f)) v = v === '' || v == null ? null : +v;
+    else if (['montant', 'heures', 'acompte', 'acompte_eur', 'recu_eur', 'prevu_h'].includes(f)) v = v === '' || v == null ? null : +v;
+    else if (f === 'checklist') v = v && typeof v === 'object' ? v : {};
     else if (f === 'relances') v = Array.isArray(v) ? v : [];
     else if (['cree', 'echeance', 'paye_le', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'].includes(f)) v = v || null;
     else v = v ?? null;
@@ -1158,6 +1218,9 @@ function render() {
   renderProfit();
   renderAdmin();
   renderWeek();
+  renderTests();
+  renderSectors();
+  renderBoss();
   renderPerso();
 }
 
@@ -1593,6 +1656,12 @@ function openForm(d) {
   $('dlg-tracked').textContent = tH ? 'Le timer compte déjà ' + fmtH(tH) + ' pour ce dossier (montage). Ajoute ici seulement le reste : tournage, pré-prod, déplacements.' : 'Le montage mesuré par le timer s\'ajoute tout seul : ne le ressaisis pas ici.';
   if (hasFin) FIN.forEach(f => { form[f].value = v[f] ?? ''; });
   document.querySelectorAll('.eur-f').forEach(l => l.hidden = !hasEur);
+  form.prevu_h.value = v.prevu_h ?? '';
+  $('ckl').hidden = !hasPlan || !d;
+  const ck = ckOf(v);
+  $('ckl-items').innerHTML = CK.map(([k, l]) => `<label><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}${ck[k] && typeof ck[k] === 'string' ? `<small>${fmtDate(ck[k])}</small>` : ''}</label>`).join('');
+  $('offres-dl').innerHTML = [...new Set([...(state.settings.tests || []).map(t => t.offre), ...state.dossiers.map(x => x.offre).filter(Boolean)])].map(o => `<option value="${esc(o)}">`).join('');
+  renderCalc();
   if (hasEur) EURF.forEach(f => { form[f].value = v[f] ?? ''; });
   $('dlg').returnValue = '';
   $('dlg').showModal();
@@ -1606,13 +1675,18 @@ $('dlg').addEventListener('close', async () => {
   if (fd.statut === LEAD && !editingId) fd.cree = '';
   if (fd.statut !== LEAD && !fd.cree) fd.cree = todayStr();
   if (hasFin && fd.facture_le && !fd.paiement_du) fd.paiement_du = addDays(fd.facture_le, 30); // à défaut d'accord : 30 jours
+  if (hasPlan) {
+    const old = editingId ? ckOf(state.dossiers.find(x => x.id === editingId) || {}) : {};
+    fd.checklist = {};
+    document.querySelectorAll('#ckl-items [data-ck]').forEach(i => { if (i.checked) fd.checklist[i.dataset.ck] = old[i.dataset.ck] || todayStr(); });
+  }
   const row = cleanRow(fd);
   if (editingId) {
     const d = state.dossiers.find(x => x.id === editingId); if (!d) return;
     // Seuls les champs modifiés partent en base : un autre appareil ou un script peut avoir changé le reste entre-temps.
     const patch = {};
     const nv = (v) => JSON.stringify(v === '' || v === undefined ? null : v);
-    allFields().forEach(f => { if (nv(row[f]) !== nv(d[f])) patch[f] = row[f]; });
+    allFields().forEach(f => { if (f === 'checklist' ? ckNorm(row[f]) !== ckNorm(d[f]) : nv(row[f]) !== nv(d[f])) patch[f] = row[f]; });
     if (Object.keys(patch).length) commit(d, patch, d.client + ' : modifié');
   } else {
     row.id = uuid();
@@ -1779,18 +1853,106 @@ function followUps() {
     if (['Signé', 'En production'].includes(d.statut) && +d.montant > 0 && !d.acompte_le)
       out.push({ d, k: 'dep', what: 'Acompte à demander (30 à 50 % du devis) avant de commencer', btns: `<button class="btn small" data-act="open" data-id="${d.id}">Saisir l'acompte</button>` });
     if (d.statut === 'Livré' && !d.facture_le)
-      out.push({ d, k: 'fac', what: 'Facturer aujourd\'hui (règle : facture le jour de la livraison)', btns: `<button class="btn small" data-act="facture" data-id="${d.id}">✓ Facture envoyée</button>` });
+      out.push({ d, k: 'fac', what: 'Facturer aujourd\'hui (règle : facture le jour de la livraison). Garde les fichiers finaux jusqu\'au paiement.', btns: `<button class="btn small" data-act="facture" data-id="${d.id}">✓ Facture envoyée</button>` });
     if (d.facture_le && d.statut !== 'Payé' && d.paiement_du && d.paiement_du < today)
       out.push({ d, k: 'late', what: `<span class="late">Paiement en retard de ${daysSince(d.paiement_du)} j</span> : relancer (pénalités de retard, et 40 € d'indemnité si client pro)`, btns: `<button class="btn small" data-act="paid" data-id="${d.id}">✓ Payé</button>` });
+    if (hasPlan && ['Signé', 'En production'].includes(d.statut) && !ckOf(d).devis)
+      out.push({ d, k: 'ckd', what: 'Faire signer le devis : livrables écrits, 2 tours de révisions, un seul valideur (règle 8)', btns: `<button class="btn small" data-act="open" data-id="${d.id}">Ouvrir la check-list</button>` });
+    if (hasPlan && d.statut === 'Payé' && !ckOf(d).finaux && d.paye_le && daysSince(d.paye_le) <= 60)
+      out.push({ d, k: 'fin', what: 'Paiement reçu : envoie les fichiers finaux (règle 6 : jamais avant)', btns: `<button class="btn small" data-act="finaux" data-id="${d.id}">✓ Fichiers envoyés</button>` });
     if (['Livré', 'Payé'].includes(d.statut) && !d.avis_le)
       out.push({ d, k: 'avis', what: 'Demander un témoignage et « qui d\'autre pourrait en avoir besoin ? »', btns: `<button class="btn small" data-act="avis" data-id="${d.id}">✓ Demandé</button>` });
     const lastC = [d.paye_le, d.recontact_le].filter(Boolean).sort().pop();
     if (d.statut === 'Payé' && !d.recurrent && lastC && daysSince(lastC) >= 75)
       out.push({ d, k: 'rec', what: `Recontacter : dernier échange il y a ${daysSince(lastC)} j (tous les 2 à 3 mois)`, btns: `<button class="btn small" data-act="recontact" data-id="${d.id}">✓ Recontacté</button>` });
   }
-  const order = { late: 0, fac: 1, dep: 2, avis: 3, rec: 4 };
+  const order = { late: 0, fac: 1, fin: 2, dep: 3, ckd: 4, avis: 5, rec: 6 };
   return out.sort((a, b) => order[a.k] - order[b.k]);
 }
+
+/* ---------- Calculateur de devis (règle 4) ---------- */
+const mults = () => { const a = String(state.settings.formules || '1,1.3,1.6').split(/[ ,;]+/).map(Number).filter(n => n > 0); return a.length === 3 ? a : [1, 1.3, 1.6]; };
+function renderCalc() {
+  const h = +form.prevu_h.value || 0, floor = +state.settings.floorH || 44;
+  const dev = form.querySelector('input[name=devise]:checked')?.value || 'EUR', rate = dev === 'USD' ? (+state.settings.usd || 1) : 1;
+  const sym = dev === 'USD' ? ' $' : ' €', fmt = (n) => Math.round(n).toLocaleString('fr-FR') + sym;
+  if (!h) { $('calc-out').innerHTML = 'Saisis les heures prévues pour voir ton prix plancher (' + floor + ' € de l\'heure) et 3 formules.'; return; }
+  const base = h * floor / rate, names = ['Essentielle', 'Standard', 'Complète'];
+  const m = +form.montant.value || 0;
+  const warn = m && m < base ? `<div class="alert bad">Le montant saisi (${fmt(m)}) est sous ton plancher (${fmt(base)}). Règle 4 : ne baisse pas le prix, retire du contenu.</div>`
+    : m ? `<div class="alert good">${fmt(m)} = ${Math.round(m * rate / h)} € de l'heure prévue (plancher ${floor} €).</div>` : '';
+  $('calc-out').innerHTML = `<div class="formules">${mults().map((k, i) => { const v = Math.ceil(base * k / 10) * 10; return `<button type="button" data-price="${v}">${names[i]}<b>${fmt(v)}</b></button>`; }).join('')}</div>
+    <div style="margin-top:6px">Plancher : ${fmt(base)} pour ${fmtH(h)} (${floor} € de l'heure). Touche une formule pour l'appliquer au montant.</div>${warn}`;
+}
+form.addEventListener('input', e => { if (['prevu_h', 'montant', 'devise'].includes(e.target.name)) renderCalc(); });
+$('calc-out').addEventListener('click', e => { const b = e.target.closest('[data-price]'); if (b) { form.montant.value = b.dataset.price; renderCalc(); } });
+
+/* ---------- Tests d'offre (règle 2) et secteurs (règle 3) ---------- */
+const normTxt = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+function testStats(t) {
+  const list = state.dossiers.filter(d => isProspect(d) && d.statut !== LEAD && d.offre && normTxt(d.offre).includes(normTxt(t.offre)) && (!t.debut || (d.cree || '') >= t.debut));
+  return { n: list.length, w: list.filter(d => WON.includes(d.statut)).length, lost: list.filter(d => d.statut === 'Perdu').length };
+}
+function renderTests() {
+  const tests = state.settings.tests || [];
+  $('tests-list').innerHTML = tests.length ? tests.map(t => {
+    const st = testStats(t), done = st.n >= t.cible;
+    const verdict = done ? (st.w >= t.seuil ? '<span class="lvl-good">Réussi : l\'offre se vend, garde-la.</span>' : '<span class="lvl-bad">Échoué : revois l\'offre ou le prix avant d\'insister.</span>')
+      : `En cours : ${st.n} / ${t.cible} prospects, ${st.w} / ${t.seuil} signés`;
+    return `<div class="test-item"><div class="top"><strong>${esc(t.offre)}</strong><button class="btn small" data-tdel="${esc(t.id)}" aria-label="Supprimer le test">✕</button></div>
+      <div class="meter"><span style="width:${Math.min(100, st.n / t.cible * 100)}%"></span></div><div class="sub">${verdict} · lancé le ${fmtDate(t.debut)}</div></div>`;
+  }).join('') : '<div class="todo-empty">Aucun test en cours.</div>';
+}
+$('test-form').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target;
+  const t = { id: uuid(), offre: f.offre.value.trim(), cible: +f.cible.value || 8, seuil: +f.seuil.value || 2, debut: todayStr() };
+  if (!t.offre) return;
+  state.settings.tests = [...(state.settings.tests || []), t]; f.offre.value = '';
+  render(); saveSettings();
+});
+$('tests-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-tdel]'); if (!b) return;
+  const prev = state.settings.tests || [], t = prev.find(x => x.id === b.dataset.tdel);
+  state.settings.tests = prev.filter(x => x !== t); render(); saveSettings();
+  showToast('Test « ' + t.offre + ' » supprimé', () => { state.settings.tests = prev; render(); saveSettings(); });
+});
+const SECTORS = [['Hôtels', d => d.type === 'Hôtel'], ['Restaurants', d => d.type === 'Restaurant'], ['Sport', d => SPORT_TYPES.includes(d.type)],
+  ['Montage YouTube', d => d.type === 'Montage YouTube'], ['Autres', d => !['Hôtel', 'Restaurant', 'Montage YouTube'].includes(d.type) && !SPORT_TYPES.includes(d.type)]];
+function renderSectors() {
+  const from = addDays(todayStr(), -365), rows = SECTORS.map(([name, f]) => {
+    const all = state.dossiers.filter(f), contacted = all.filter(d => d.cree && d.statut !== LEAD), won = contacted.filter(d => WON.includes(d.statut));
+    const ca = all.reduce((s, d) => s + cashIn(d).filter(c => c.day >= from).reduce((a, c) => a + c.amt, 0), 0);
+    return { name, n: contacted.length, w: won.length, ca, leads: all.filter(d => d.statut === LEAD).length };
+  }).filter(r => r.n || r.ca || r.leads);
+  const tot = rows.reduce((s, r) => s + r.ca, 0), hr = rows.filter(r => ['Hôtels', 'Restaurants'].includes(r.name)).reduce((s, r) => s + r.ca, 0);
+  $('sec-sub').textContent = 'Règle 3 : ton positionnement est l\'hôtellerie et la restauration.' + (tot ? ' Elles font ' + pct(hr / tot) + ' de ton CA des 12 derniers mois.' : '');
+  $('sec-table').innerHTML = '<tr><th>Secteur</th><th class="num">Contactés</th><th class="num">Clients</th><th class="num">Conversion</th><th class="num">CA 12 mois</th><th class="num">À contacter</th></tr>' +
+    rows.map(r => `<tr><td>${r.name}</td><td class="num">${r.n}</td><td class="num">${r.w}</td><td class="num">${r.n ? pct(r.w / r.n) : '-'}${r.n && r.n < 5 ? ' <span class="muted">(peu)</span>' : ''}</td><td class="num">${eur(r.ca)}</td><td class="num">${r.leads}</td></tr>`).join('');
+}
+
+/* ---------- Semaine du patron (règles 1, 6, 9) ---------- */
+function renderBoss() {
+  const S = state.settings, wk = weekKey(new Date()), ym = monthKey(todayStr());
+  const w = (S.boss || {})[wk] || {}, sal = (S.salary || {})[ym] || {}, montage = timeBy('week', wk).total;
+  $('boss').innerHTML = `
+    <label class="tog"><input type="checkbox" data-boss="patron" ${w.patron ? 'checked' : ''}> Demi-journée patron faite</label>
+    <label class="tog"><input type="checkbox" data-boss="off" ${w.off ? 'checked' : ''}> Jour sans travail pris</label>
+    <div class="numf">Heures travaillées cette semaine (tout compris)<input type="number" data-boss="heures" min="0" step="1" value="${w.heures ?? ''}" placeholder="dont ${fmtH(montage)} de montage mesurées"></div>
+    <div class="numf"><label class="tog" style="min-height:40px;padding:6px 10px"><input type="checkbox" data-sal="done" ${sal.done ? 'checked' : ''}> Salaire versé ce mois</label><input type="number" data-sal="montant" min="0" step="50" value="${sal.montant ?? ''}" placeholder="montant (objectif ${eur(S.goal)})"></div>`;
+  const msgs = [];
+  if (+w.heures > 50) msgs.push(['bad', 'Plus de 50 h cette semaine : au-delà, le gain est faible (règle 9). Allège la semaine prochaine.']);
+  if (new Date().getDay() >= 5 || new Date().getDay() === 0) { if (!w.patron) msgs.push(['warn', 'Pas encore de demi-journée patron cette semaine : prospection, prix, offres, chiffres. Pas de montage.']); if (!w.off) msgs.push(['warn', 'Garde un jour sans travail avant la fin de la semaine.']); }
+  $('boss-msg').hidden = !msgs.length; if (msgs.length) { $('boss-msg').className = 'alert ' + msgs[0][0]; $('boss-msg').innerHTML = msgs.map(m => m[1]).join('<br>'); }
+  const weeks = []; for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() - 7 * i); weeks.push(weekKey(d)); }
+  $('boss-table').innerHTML = '<tr><th>Semaine du</th><th>Patron</th><th>Jour off</th><th class="num">Heures</th><th class="num">Montage mesuré</th></tr>' +
+    weeks.map(k => { const x = (S.boss || {})[k] || {}; return `<tr><td>${fmtDate(k)}</td><td>${x.patron ? '✓' : '-'}</td><td>${x.off ? '✓' : '-'}</td><td class="num">${x.heures ?? '-'}</td><td class="num">${fmtH(timeBy('week', k).total)}</td></tr>`; }).join('');
+}
+$('boss').addEventListener('change', e => {
+  const S = state.settings, wk = weekKey(new Date()), ym = monthKey(todayStr()), t = e.target;
+  if (t.dataset.boss) { S.boss = { ...(S.boss || {}) }; S.boss[wk] = { ...(S.boss[wk] || {}), [t.dataset.boss]: t.type === 'checkbox' ? t.checked : (t.value === '' ? null : +t.value) }; }
+  if (t.dataset.sal) { S.salary = { ...(S.salary || {}) }; S.salary[ym] = { ...(S.salary[ym] || {}), [t.dataset.sal]: t.type === 'checkbox' ? t.checked : (t.value === '' ? null : +t.value) }; }
+  render(); saveSettings();
+});
 
 function renderTodo() {
   const today = todayStr(), S = relSteps();
@@ -1826,6 +1988,7 @@ async function quickAct(id, act) {
   else if (act === 'paid') { patch = { statut: 'Payé', paye_le: todayStr() }; msg = d.client + ' : payé'; }
   else if (act === 'avis') { patch = { avis_le: todayStr() }; msg = d.client + ' : témoignage demandé'; }
   else if (act === 'recontact') { patch = { recontact_le: todayStr() }; msg = d.client + ' : recontacté'; }
+  else if (act === 'finaux') { patch = { checklist: { ...ckOf(d), finaux: todayStr() } }; msg = d.client + ' : fichiers finaux envoyés'; }
   else if (act === 'open') { openForm(d); return; }
   commit(d, patch, msg);
 }
@@ -1873,6 +2036,7 @@ function renderCrm() {
           ${d.action ? `<div class="act">${esc(d.action)}</div>` : ''}
           ${linksHtml(d)}
           ${relTag(d)}
+          ${hasPlan && [...SIGNED, 'Payé'].includes(d.statut) ? `<div class="muted" style="font-size:12px;margin-top:2px">check-list ${CK.filter(([k]) => ckOf(d)[k]).length} / ${CK.length}</div>` : ''}
           ${cardBtn(d)}
           <div class="foot"><span class="muted">${d.echeance ? fmtDate(d.echeance) : ''}${lateTag(d)}</span>${stageSelect(d)}</div>
         </div>`).join('') || `<div class="crm-empty">${st.key === 'contacter' && leadSeg === 'sport' ? 'Aucun lead sport pour l\'instant' : 'Rien ici'}</div>`}
@@ -1959,7 +2123,7 @@ applyTheme(localStorage.getItem('d2f-theme') || 'auto');
 showTab(localStorage.getItem('d2f-tab'));
 
 const settingsMap = { 's-goal': 'goal', 's-goal-date': 'goalDate', 's-rate': 'rate', 's-fixed': 'fixed', 's-usd': 'usd', 's-steps': 'relSteps',
-  's-week': 'weekGoal', 's-floor': 'floorH', 's-urssaf': 'urssafPeriod', 's-vl': 'vl' };
+  's-week': 'weekGoal', 's-floor': 'floorH', 's-formules': 'formules', 's-urssaf': 'urssafPeriod', 's-vl': 'vl' };
 const syncSettingsInputs = () => Object.entries(settingsMap).forEach(([id, key]) => { const el = $(id); if (el.type === 'checkbox') el.checked = !!state.settings[key]; else el.value = state.settings[key] ?? ''; });
 async function saveSettings() { try { await run(sb.from('settings').upsert({ user_id: user.id, data: state.settings }), 'réglages enregistrés'); state.storedKeys = Object.keys(state.settings); saveCache(); render(); } catch {} }
 // Réglages encore à leur valeur par défaut (jamais confirmés) : signalés pour ne pas fausser les chiffres en silence
