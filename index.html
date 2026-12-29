@@ -514,10 +514,11 @@
   <!-- Objectif -->
   <section class="card hero">
     <div>
-      <div class="sub">Net estimé ce mois-ci</div>
+      <div class="sub">Net ce mois-ci, après Urssaf, impôt et charges fixes</div>
       <div class="big" id="hero-net">0 €</div>
       <div class="bar"><span id="hero-bar" style="width:0%"></span></div>
       <div class="sub" id="hero-caption"></div>
+      <div class="sub" id="hero-detail" style="margin-top:4px"></div>
     </div>
     <div class="hero-side">
       <div class="mini"><div class="label">Jours avant l'échéance</div><div class="val" id="days-left">-</div></div>
@@ -1083,6 +1084,7 @@ function render() {
   $('hero-net').innerHTML = eur(m.netPaid) + ' <small>/ ' + eur(S.goal) + '</small>';
   $('hero-bar').style.width = Math.min(100, ratio * 100) + '%';
   $('hero-caption').textContent = pct(ratio) + ' de l\'objectif. Avec le prévu : ' + eur(m.netPaid + m.netPlanned) + '.';
+  $('hero-detail').textContent = 'Calcul : ' + eur(m.paid) + ' encaissés − ' + eur(m.paid * totalRate() / 100) + ' à mettre de côté (' + totalRate().toLocaleString('fr-FR') + ' %) − ' + eur(+S.fixed || 0) + ' de charges fixes = ' + eur(m.netPaid) + '.';
   $('hero-forecast').textContent = eur(m.netPlanned);
   const days = Math.ceil((new Date(S.goalDate + 'T00:00') - new Date(today + 'T00:00')) / 86400000);
   $('days-left').textContent = isFinite(days) ? Math.max(0, days) + ' j' : '-';
