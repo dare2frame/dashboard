@@ -285,6 +285,30 @@
   .test-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; margin-top: 10px; align-items: end; }
   .test-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
   @media (max-width: 900px) { .boss { grid-template-columns: 1fr 1fr; } .test-form { grid-template-columns: 1fr 1fr; } }
+  /* Compte rendu, tournée, jours, objectifs */
+  .stop { display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .stop .n { width: 28px; height: 28px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .stop .n.easy { background: var(--accent); color: var(--surface); }
+  .stop .what { color: var(--text-2); font-size: 12px; }
+  .rules { font-size: 12px; color: var(--text-2); margin: 8px 0 4px; }
+  .rules b { color: var(--text); }
+  .when-b { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 18px; min-height: 36px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .day { background: var(--page); border-radius: 12px; padding: 8px; min-height: 160px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+  .day .dh { display: flex; justify-content: space-between; font-weight: 700; }
+  .day .tot { font-family: "Archivo Narrow", Manrope, sans-serif; font-size: 18px; font-weight: 700; }
+  .day .stack { height: 70px; display: flex; flex-direction: column-reverse; border-radius: 6px; overflow: hidden; background: var(--chip); }
+  .day .stack i { display: block; }
+  .day .ses { color: var(--text-2); line-height: 1.3; }
+  .day .ses b { color: var(--text); font-weight: 600; }
+  .goal { padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .goal .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 14px; }
+  .goal .top b { font-family: "Archivo Narrow", Manrope, sans-serif; font-size: 20px; }
+  .goal-form { display: grid; grid-template-columns: 2fr 1fr 1.4fr 1fr auto; gap: 8px; margin-top: 10px; align-items: end; }
+  .goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
+  @media (max-width: 900px) { .goal-form { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) { .days { grid-template-columns: 1fr; } .day { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; } .day .stack { height: 10px; width: 100%; flex-direction: row; } .day .ses { width: 100%; } }
   /* CRM */
   #view-crm .card { min-width: 0; overflow: hidden; }
   .crm-board { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
@@ -581,6 +605,18 @@
       <div id="crm-todo"></div>
     </section>
 
+    <section class="card" id="tour-card">
+      <div class="card-head">
+        <div>
+          <h2><i class="ic" data-i="route" aria-hidden="true"></i>Tournée</h2>
+          <div class="sub">Choisis une ou plusieurs communes : la tournée commence par une visite facile, puis les priorités A.</div>
+        </div>
+      </div>
+      <div class="rules"><b>Sur le terrain :</b> une visite facile d'abord · « vidéaste freelance » dès la 1re phrase · fais annoncer le budget avant ton prix · ne réponds jamais à la place du client · chaque contact repart avec une demande datée.</div>
+      <div class="chips" id="tour-towns"></div>
+      <div id="tour-list"></div>
+    </section>
+
     <section class="card">
       <div class="card-head">
         <div>
@@ -625,6 +661,7 @@
       <div class="kpi"><div class="label">Devenus clients</div><div class="val" id="p-won">-</div><div class="hint" id="p-won-h"></div></div>
       <div class="kpi"><div class="label">Taux de conversion</div><div class="val" id="p-conv">-</div><div class="hint" id="p-conv-h"></div></div>
     </div>
+    <div class="sub" id="p-dec" style="margin-top:6px"></div>
     <div class="sub" id="p-todo" style="margin-top:6px"></div>
     <details class="data"><summary>Par source et par nombre de relances</summary><div class="table-scroll"><table id="p-src"></table></div><div class="table-scroll" style="margin-top:8px"><table id="p-relt"></table></div></details>
   </section>
@@ -653,6 +690,29 @@
 
   <!-- Cette semaine : les chiffres qui demandent une action -->
   <section class="kpis" id="week-strip"></section>
+
+  <!-- Objectifs à moyen et long terme -->
+  <section class="card" id="goals-card">
+    <h2><i class="ic" data-i="target" aria-hidden="true"></i>Objectifs</h2>
+    <div class="sub">Tes caps à 3, 6 ou 12 mois, chacun avec la trajectoire à tenir pour l'atteindre.</div>
+    <div id="goals-list"></div>
+    <form class="goal-form" id="goal-form">
+      <label>Objectif<input name="label" required placeholder="ex. 2 000 € net par mois"></label>
+      <label>Échéance<input name="date" type="date" required></label>
+      <label>Mesuré par<select name="metric">
+        <option value="net">Net mensuel (moyenne 3 mois)</option>
+        <option value="ca">CA encaissé depuis le lancement</option>
+        <option value="clients">Clients signés depuis le lancement</option>
+        <option value="rec">CA récurrent mensuel (moyenne 3 mois)</option>
+        <option value="contacts">Contacts par semaine (moyenne 4 sem.)</option>
+        <option value="hour">Prix réel de l'heure (moyenne)</option>
+      </select></label>
+      <label>Cible<input name="target" type="number" min="0" step="1" required></label>
+      <button class="btn primary">Ajouter</button>
+    </form>
+    <div class="formules" id="goal-when" style="margin-top:6px"></div>
+  </section>
+
 
   <div class="two">
     <!-- Argent : les 3 chiffres du mois -->
@@ -750,9 +810,17 @@
         <div class="sub">Temps actif mesuré par le tracker DaVinci (pauses et inactivité exclues). « Recherche » = temps hors DaVinci (tutos...) que tu as validé.</div>
       </div>
       <div class="seg" role="tablist">
+        <button id="tp-days" role="tab">Jour par jour</button>
         <button id="tp-week" class="on" role="tab">Semaine</button>
         <button id="tp-month" role="tab">Mois</button>
       </div>
+    </div>
+    <div id="days-view" hidden>
+      <div class="card-head" style="align-items:center;margin-top:10px">
+        <div class="formules"><button type="button" id="dv-prev" aria-label="Semaine précédente">‹</button><button type="button" id="dv-next" aria-label="Semaine suivante">›</button></div>
+        <div class="sub" id="dv-title"></div>
+      </div>
+      <div class="days" id="days"></div>
     </div>
     <div class="time-tiles">
       <div class="kpi"><div class="label">Total</div><div class="val" id="t-total">-</div><div class="hint" id="t-total-h"></div></div>
@@ -839,6 +907,29 @@
 </nav>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"><span id="toast-txt"></span><button id="toast-undo">Annuler</button></div>
 
+<!-- Compte rendu de visite -->
+<dialog id="vdlg">
+  <form method="dialog" id="vform">
+    <h2 id="v-title">Compte rendu</h2>
+    <div class="sub" id="v-sub">20 secondes, juste après le contact.</div>
+    <div class="grid-form">
+      <div class="chipf full">Canal<div class="chips" id="v-canal"></div></div>
+      <label class="full">Qui as-tu vu ou eu ?<input name="qui" id="v-qui" placeholder="ex. Sophie, responsable com"></label>
+      <div class="formules full" id="v-qui-sugg"></div>
+      <div class="chipf full">C'était le décideur ?<div class="chips" id="v-dec"></div></div>
+      <div class="chipf full">Réaction<div class="chips" id="v-reac"></div></div>
+      <label class="full">Budget évoqué<input name="budget" id="v-budget" placeholder="Fais-le annoncer avant de donner ton prix"></label>
+      <label class="full">Prochaine action (une demande datée)<input name="next" id="v-next" required placeholder="ex. Envoyer 2 exemples et proposer un RDV jeudi"></label>
+      <div class="chipf full">Quand ?<div class="formules" id="v-when"></div><input type="date" name="quand" id="v-quand" required></div>
+      <label class="full">Note (facultatif)<textarea name="note" id="v-note" rows="2"></textarea></label>
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="btn" value="cancel" formnovalidate>Annuler</button>
+      <button class="btn primary" value="save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Formulaire dossier -->
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -856,6 +947,7 @@
       </div>
       <div class="chipf full">Statut<div class="chips" id="ch-statut"></div></div>
       <div class="chipf full">Source<div class="chips" id="ch-source"></div></div>
+      <label class="ville-f" hidden>Ville<input name="ville" placeholder="ex. Auvers-sur-Oise"></label>
       <label>Premier contact le<input type="date" name="cree"></label>
       <label>Relances faites<input type="number" name="relances" min="0" step="1" placeholder="0"></label>
       <label>Échéance (livraison ou paiement prévu)<input type="date" name="echeance"></label>
@@ -898,7 +990,7 @@ const ICONS = {
   compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z', check: 'M4 12l5 5L20 6', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   scale: 'M12 4v16M8 20h8M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z', medal: 'M12 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM9 3l3 6 3-6',
   target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01', chart: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
-  funnel: 'M3 5h18l-7 8v6l-4 2v-8z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4',
+  funnel: 'M3 5h18l-7 8v6l-4 2v-8z', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', film: 'M3 5h18v14H3zM7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4', route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
 };
 function drawIcons(root) {
   (root || document).querySelectorAll('i.ic[data-i]:not([data-done])').forEach(i => {
@@ -922,9 +1014,11 @@ const FIELDS = ['client', 'type', 'offre', 'montant', 'devise', 'statut', 'sourc
 // Facturation et suivi client : colonnes ajoutées le 2026-12-29 (masquées tant que la base ne les a pas)
 const FIN = ['acompte', 'acompte_le', 'facture_le', 'paiement_du', 'avis_le', 'recontact_le'];
 const EURF = ['acompte_eur', 'recu_eur'];               // montants réellement reçus en euros (dossiers en devise)
-const PLANF = ['prevu_h', 'checklist'];                // heures prévues au devis, check-list du dossier (jsonb)
+const PLANF = ['prevu_h', 'checklist'];
+const VISF = ['visites', 'ville'];                    // comptes rendus (jsonb) et commune du lieu
+let hasVisits = false;                // heures prévues au devis, check-list du dossier (jsonb)
 let hasFin = false, hasEur = false, hasPlan = false;
-const allFields = () => FIELDS.concat(hasFin ? FIN : [], hasEur ? EURF : [], hasPlan ? PLANF : []);
+const allFields = () => FIELDS.concat(hasFin ? FIN : [], hasEur ? EURF : [], hasPlan ? PLANF : [], hasVisits ? ['ville'] : []);
 const CK = [['brief', 'Brief écrit reçu'], ['devis', 'Devis signé, livrables écrits'], ['acompte', 'Acompte reçu (30 à 50 %)'], ['revisions', '2 tours de révisions annoncés'],
   ['valideur', 'Un seul valideur côté client'], ['extras', 'Extras chiffrés par écrit avant de les faire'], ['finaux', 'Fichiers finaux envoyés après le paiement']];
 const ckOf = (d) => (d.checklist && typeof d.checklist === 'object') ? d.checklist : {};
@@ -1085,7 +1179,7 @@ addEventListener('online', () => { syncStatus(); flush().then(() => loadAll()); 
 addEventListener('offline', syncStatus);
 // Cache local : l'appli s'ouvre tout de suite, même sans réseau
 function saveCache() {
-  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, hasPlan, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
+  try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, hasFin, hasEur, hasPlan, hasVisits, storedKeys: state.storedKeys || [], dossiers: state.dossiers, settings: state.settings, sessions: state.sessions, garmin: state.garmin, acts: state.acts })); }
   catch { try { localStorage.setItem(CKEY, JSON.stringify({ uid: user.id, at: lastSync, dossiers: state.dossiers, settings: state.settings, sessions: [], garmin: [], acts: [] })); } catch {} }
 }
 function loadCache() {
@@ -1093,7 +1187,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!c || c.uid !== user.id) return false;
     Object.assign(state, { dossiers: rebase(c.dossiers || []), settings: { ...DEFAULT_SETTINGS, ...(c.settings || {}) }, sessions: c.sessions || [], garmin: c.garmin || [], acts: c.acts || [] });
-    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; hasPlan = !!c.hasPlan; state.storedKeys = c.storedKeys || []; return true;
+    lastSync = c.at; hasFin = !!c.hasFin; hasEur = !!c.hasEur; hasPlan = !!c.hasPlan; hasVisits = !!c.hasVisits; state.storedKeys = c.storedKeys || []; return true;
   } catch { return false; }
 }
 
@@ -1113,7 +1207,7 @@ async function loadAll() {
   const err = d.error || s.error || t.error;
   if (err) { if (isNetErr(err)) syncStatus(); else setSync('erreur de chargement : ' + err.message, true); return; }
   if (document.querySelector('#dlg[open]')) return; // ne pas bouger les données sous une fiche ouverte
-  if (d.data.length) { hasFin = 'facture_le' in d.data[0]; hasEur = 'recu_eur' in d.data[0]; hasPlan = 'checklist' in d.data[0]; }
+  if (d.data.length) { hasFin = 'facture_le' in d.data[0]; hasEur = 'recu_eur' in d.data[0]; hasPlan = 'checklist' in d.data[0]; hasVisits = 'visites' in d.data[0]; }
   state.dossiers = rebase(d.data);
   state.settings = { ...DEFAULT_SETTINGS, ...(s.data?.data || {}) };
   state.storedKeys = Object.keys(s.data?.data || {});
@@ -1287,6 +1381,9 @@ function render() {
   renderWeek();
   renderTests();
   renderSectors();
+  renderGoals();
+  renderTour();
+  if (timePeriod === 'days') renderDays();
   renderBoss();
   renderPerso();
 }
@@ -1449,8 +1546,8 @@ function miniChart(c, rows) {
   });
 }
 
-function renderTime() {
-  const P = timePeriod, keys = periodKeys(P, P === 'week' ? 8 : 6);
+function renderTime(forced) {
+  const P = forced || (timePeriod === 'days' ? 'week' : timePeriod), keys = periodKeys(P, P === 'week' ? 8 : 6);
   const curK = keys[keys.length - 1], prevK = keys[keys.length - 2];
   const cur = timeBy(P, curK), prev = timeBy(P, prevK);
   const lbl = P === 'week' ? 'cette semaine' : 'ce mois';
@@ -1597,7 +1694,9 @@ function nextRelance(d) {
   if (!OPEN.includes(d.statut) || !lastTouch(d)) return null;
   const S = relSteps(), n = relancesOf(d).length;
   const end = n >= S.length;
-  return { n: n + 1, of: S.length, end, due: addDays(lastTouch(d), S[Math.min(n, S.length - 1)]) };
+  // Une prochaine action datée après le dernier contact (compte rendu) passe avant l'espacement par défaut
+  const due = d.echeance && d.echeance > lastTouch(d) ? d.echeance : addDays(lastTouch(d), S[Math.min(n, S.length - 1)]);
+  return { n: n + 1, of: S.length, end, due };
 }
 function relTag(d) {
   const n = relancesOf(d).length, nr = nextRelance(d);
@@ -1618,6 +1717,9 @@ function inPeriod(day, period) {
   return weekKey(new Date(day + 'T00:00')) === weekKey(new Date());
 }
 function renderProspection() {
+  const vis = state.dossiers.flatMap(d => Array.isArray(d.visites) ? d.visites : []).filter(v => inPeriod(v.date, prospPeriod));
+  const met = vis.filter(v => v.dec === 'oui').length;
+  $('p-dec').innerHTML = !hasVisits ? '' : vis.length ? `<b>Décideur rencontré : ${met} sur ${vis.length} contact${vis.length > 1 ? 's' : ''} racontés (${pct(met / vis.length)})</b>. Au Cambodge : 3 visites sur 16. Le matin, tes chances sont meilleures.` : 'Aucun compte rendu sur la période : touche « Compte rendu » sur une carte après chaque contact.';
   const P = prospPeriod, all = state.dossiers.filter(isProspect);
   const contacted = all.filter(d => inPeriod(d.cree, P));
   const won = contacted.filter(d => WON.includes(d.statut));
@@ -1727,6 +1829,7 @@ function openForm(d) {
   if (hasFin) FIN.forEach(f => { form[f].value = v[f] ?? ''; });
   document.querySelectorAll('.eur-f').forEach(l => l.hidden = !hasEur);
   form.prevu_h.value = v.prevu_h ?? '';
+  document.querySelector('.ville-f').hidden = !hasVisits; form.ville.value = v.ville ?? '';
   $('ckl').hidden = !hasPlan || !d;
   const ck = ckOf(v);
   $('ckl-items').innerHTML = CK.map(([k, l]) => `<label><input type="checkbox" data-ck="${k}" ${ck[k] ? 'checked' : ''}> ${l}${ck[k] && typeof ck[k] === 'string' ? `<small>${fmtDate(ck[k])}</small>` : ''}</label>`).join('');
@@ -1789,8 +1892,14 @@ $('rows')?.addEventListener('change', async e => {
 ['all', 'month', 'week'].forEach(k => $('pp-' + k).onclick = () => {
   prospPeriod = k; ['all', 'month', 'week'].forEach(x => $('pp-' + x).classList.toggle('on', x === k)); renderProspection();
 });
-$('tp-week').onclick = () => { timePeriod = 'week'; $('tp-week').classList.add('on'); $('tp-month').classList.remove('on'); renderTime(); };
-$('tp-month').onclick = () => { timePeriod = 'month'; $('tp-month').classList.add('on'); $('tp-week').classList.remove('on'); renderTime(); };
+function setTimePeriod(p) {
+  timePeriod = p;
+  ['days', 'week', 'month'].forEach(x => $('tp-' + x).classList.toggle('on', x === p));
+  $('days-view').hidden = p !== 'days';
+  document.querySelectorAll('#days-view ~ .time-tiles, #days-view ~ .two').forEach(el => el.hidden = p === 'days');
+  if (p === 'days') { renderDays(); renderTime('week'); } else renderTime();
+}
+['days', 'week', 'month'].forEach(p => $('tp-' + p).onclick = () => setTimePeriod(p));
 $('g-days').addEventListener('click', e => {
   const n = +e.target.dataset.days; if (!n) return;
   gDays = n; $('g-days').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target)); renderPerso();
@@ -1811,8 +1920,8 @@ const CRM_STAGES = [
 let crmView = localStorage.getItem('d2f-crm-view') === 'list' ? 'list' : 'kanban';
 let leadSeg = localStorage.getItem('d2f-lead-seg') === 'sport' ? 'sport' : 'resto';
 // Bouton d'action rapide sur une carte : premier contact ou relance
-const cardBtn = (d) => d.statut === LEAD ? `<div style="margin-top:6px"><button class="btn small" data-act="contact" data-id="${d.id}" title="Je viens de le contacter : passe en Prospect, relances lancées">✓ Contacté</button></div>`
-  : OPEN.includes(d.statut) ? `<div style="margin-top:6px"><button class="btn small" data-act="rel" data-id="${d.id}" title="Noter une relance faite aujourd'hui">✓ Relancé</button></div>` : '';
+const cardBtn = (d) => d.statut === LEAD ? `<div style="margin-top:6px"><button class="btn small primary" data-act="visit" data-id="${d.id}" title="Raconter le premier contact : passe en Prospect">Compte rendu</button></div>`
+  : OPEN.includes(d.statut) ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-act="visit" data-id="${d.id}">Compte rendu</button><button class="btn small" data-act="rel" data-id="${d.id}" title="Noter une relance par message faite aujourd'hui">✓ Relancé</button></div>` : '';
 
 /* ---------- To-do (relances) ---------- */
 /* ---------- Argent, seuils, rentabilité, admin, semaine (recherche du 29/12/2026) ---------- */
@@ -1886,11 +1995,16 @@ function nextUrssaf() {
   return { from: ymd(from), to: ymd(to), dl: ymd(dl), label: MONTHS[from.getMonth()] + ' à ' + MONTHS[to.getMonth()] + ' ' + to.getFullYear() + (cur ? ' (en cours)' : '') };
 }
 function renderAdmin() {
+  // Historique des déclarations : settings.urssaf[YYYY-MM du début de période] = {done, montant, le}
   const u = nextUrssaf(), ca = cashBetween(u.from, u.to), S = state.settings;
   const days = Math.round((new Date(u.dl + 'T00:00') - new Date(todayStr() + 'T00:00')) / 86400000);
   const rows = [
-    [`<strong>Déclaration Urssaf (${S.urssafPeriod})</strong><div class="sub">CA à déclarer pour ${u.label} : ${eur(ca)} · cotisations estimées ${eur(ca * ((+S.rate || 0) + 0.2) / 100)}${S.vl ? ' + impôt ' + eur(ca * 0.022) : ''}</div>`,
-      `<span class="${days <= 7 ? 'late' : 'sub'}">avant le ${fmtDate(u.dl)}${days >= 0 ? ' (' + days + ' j)' : ''}</span>`],
+    (() => { const key = u.from.slice(0, 7), dec = (S.urssaf || {})[key];
+      return dec && dec.done
+        ? [`<strong>Déclaration Urssaf (${S.urssafPeriod})</strong><div class="sub"><span class="lvl-good">✓ ${u.label} déclaré le ${fmtDate(dec.le)}</span> : ${eur(dec.montant)} de CA${Math.abs((dec.montant || 0) - ca) >= 1 ? ` (le dashboard compte ${eur(ca)} encaissés sur la période : vérifie les dates de paiement)` : ''}.</div>`,
+           `<button class="btn small" data-urs-undo="${key}">Annuler</button>`]
+        : [`<strong>Déclaration Urssaf (${S.urssafPeriod})</strong><div class="sub">CA à déclarer pour ${u.label} : ${eur(ca)} · cotisations estimées ${eur(ca * ((+S.rate || 0) + 0.2) / 100)}${S.vl ? ' + impôt ' + eur(ca * 0.022) : ''} · <span class="${days <= 7 ? 'late' : ''}">avant le ${fmtDate(u.dl)}${days >= 0 ? ' (' + days + ' j)' : ''}</span></div>`,
+           `<div class="formules" style="justify-content:flex-end"><input type="number" id="urs-amt" min="0" step="1" value="${Math.round(ca)}" aria-label="CA déclaré" style="width:110px"><button class="btn small primary" data-urs-done="${key}">✓ Déclarée</button></div>`]; })(),
     [`<strong>Facture électronique</strong><div class="sub">Réception obligatoire depuis le 1er sept. 2026, émission à partir du 1er sept. 2027 : choisis une plateforme agréée.</div>`,
       `<label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="adm-pa" ${S.paOk ? 'checked' : ''}> Plateforme choisie</label>`],
     (S.cfe && S.cfe.montant
@@ -2027,6 +2141,146 @@ $('boss').addEventListener('change', e => {
   render(); saveSettings();
 });
 
+/* ---------- Compte rendu de visite (v2) ---------- */
+const CANAUX = ['Visite', 'Téléphone', 'Message', 'Email'];
+const DECS = [['oui', 'Oui'], ['non', 'Non'], ['?', 'Je ne sais pas']];
+const REACS = [['interesse', 'Intéressé'], ['rappeler', 'À recontacter'], ['plus_tard', 'Pas maintenant'], ['refus', 'Refus']];
+const QUI = ['Accueil', 'Manager', 'Patron ou propriétaire', 'Responsable com'];
+const vform = $('vform');
+const radios = (id, name, items) => { $(id).innerHTML = items.map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join(''); };
+radios('v-canal', 'canal', CANAUX.map(c => [c, c])); radios('v-dec', 'dec', DECS); radios('v-reac', 'reac', REACS);
+$('v-qui-sugg').innerHTML = QUI.map(q => `<button type="button" data-qui="${esc(q)}">${esc(q)}</button>`).join('');
+$('v-when').innerHTML = [['Demain', 1], ['Dans 3 j', 3], ['Dans 7 j', 7], ['Dans 14 j', 14]].map(([l, n]) => `<button type="button" data-days="${n}">${l}</button>`).join('');
+$('v-qui-sugg').addEventListener('click', e => { const b = e.target.closest('[data-qui]'); if (b) { $('v-qui').value = $('v-qui').value ? $('v-qui').value + ', ' + b.dataset.qui.toLowerCase() : b.dataset.qui; } });
+$('v-when').addEventListener('click', e => { const b = e.target.closest('[data-days]'); if (b) $('v-quand').value = addDays(todayStr(), +b.dataset.days); });
+let visitId = null;
+function openVisit(d) {
+  visitId = d.id; vform.reset();
+  $('v-title').textContent = 'Compte rendu · ' + d.client;
+  $('v-sub').textContent = d.statut === LEAD ? 'Premier contact : le dossier passe en Prospect.' : 'Contact enregistré comme relance, avec ta prochaine action datée.';
+  vform.canal.value = 'Visite'; vform.dec.value = '?';
+  $('v-quand').value = addDays(todayStr(), 3);
+  $('vdlg').returnValue = ''; $('vdlg').showModal();
+}
+$('vdlg').addEventListener('close', () => {
+  if ($('vdlg').returnValue !== 'save') return;
+  const d = state.dossiers.find(x => x.id === visitId); if (!d) return;
+  const f = Object.fromEntries(new FormData(vform)), today = todayStr();
+  const v = { date: today, canal: f.canal || 'Visite', qui: (f.qui || '').trim(), dec: f.dec || '?', reac: f.reac || null, budget: (f.budget || '').trim(), next: (f.next || '').trim(), quand: f.quand, note: (f.note || '').trim() };
+  const reacL = (REACS.find(r => r[0] === v.reac) || [])[1];
+  const line = `${fmtDate(today)} · ${v.canal.toLowerCase()} : ${v.qui || 'contact'}${v.dec === 'oui' ? ' (décideur)' : v.dec === 'non' ? ' (pas le décideur)' : ''}${reacL ? ', ' + reacL.toLowerCase() : ''}${v.budget ? ', budget : ' + v.budget : ''}${v.note ? '. ' + v.note : ''}`;
+  const patch = { action: v.next, echeance: v.quand, notes: ((d.notes || '').trimEnd() + '\n' + line).trim() };
+  if (hasVisits) patch.visites = [...(Array.isArray(d.visites) ? d.visites : []), v];
+  if (d.statut === LEAD) patch.statut = 'Prospect';
+  else if (OPEN.includes(d.statut)) patch.relances = [...relancesOf(d), today].sort();
+  if (v.reac === 'refus') patch.statut = 'Perdu';
+  withFirstContact(d, patch);
+  commit(d, patch, d.client + ' : compte rendu enregistré' + (v.reac === 'refus' ? ', classé perdu' : ''));
+});
+
+/* ---------- Tournée (v2) ---------- */
+// La commune : champ ville, sinon tirée des notes (« Ville : X » ou « priorité A. Catégorie, Ville. »)
+const villeOf = (d) => (d.ville || (/Ville : ([^\n]+)/.exec(d.notes || '') || [])[1] || (/priorité [ABC]\. [^,\n]+, ([^.\n]+)\./.exec(d.notes || '') || [])[1] || '').trim();
+const prioOf = (d) => (/^([ABC]) ·/.exec(d.action || '') || [])[1] || 'B';
+const kmOf = (d) => +((/Distance : ([\d.]+) km/.exec(d.notes || '') || [])[1] || 999);
+const addrOf = (d) => (/Adresse : ([^\n]+)/.exec(d.notes || '') || [])[1] || (d.client + ', ' + villeOf(d));
+let tourTowns = []; try { tourTowns = JSON.parse(localStorage.getItem('d2f-tour') || '[]'); } catch { tourTowns = []; }
+function tourCandidates() { return state.dossiers.filter(d => [LEAD, ...OPEN].includes(d.statut) && villeOf(d)); }
+function renderTour() {
+  const cands = tourCandidates(), towns = {};
+  cands.forEach(d => { const v = villeOf(d); towns[v] = (towns[v] || 0) + 1; });
+  const list = Object.entries(towns).sort((a, b) => b[1] - a[1]);
+  tourTowns = tourTowns.filter(t => towns[t]);
+  const chip = ([t, n]) => `<label><input type="checkbox" data-town="${esc(t)}" ${tourTowns.includes(t) ? 'checked' : ''}><span>${esc(t)} · ${n}</span></label>`;
+  const top = list.slice(0, 8), rest = list.slice(8), restOn = rest.some(([t]) => tourTowns.includes(t));
+  $('tour-towns').innerHTML = list.length ? top.map(chip).join('') + (rest.length ? `<details style="width:100%"${restOn ? ' open' : ''}><summary class="sub" style="cursor:pointer;margin:6px 0">${rest.length} autres communes</summary><div class="chips">${rest.map(chip).join('')}</div></details>` : '') : '<div class="todo-empty">Aucun lieu à visiter avec une commune connue.</div>';
+  if (!tourTowns.length) { $('tour-list').innerHTML = list.length ? '<div class="todo-empty">Coche une ou plusieurs communes pour préparer ta tournée.</div>' : ''; return; }
+  const rank = { A: 0, B: 1, C: 2 };
+  let stops = cands.filter(d => tourTowns.includes(villeOf(d))).sort((a, b) => rank[prioOf(a)] - rank[prioOf(b)] || kmOf(a) - kmOf(b));
+  // Règle 4 : commencer par une visite facile (priorité la plus basse) pour lancer la machine
+  const easy = [...stops].sort((a, b) => rank[prioOf(b)] - rank[prioOf(a)] || kmOf(a) - kmOf(b))[0];
+  stops = [easy, ...stops.filter(d => d !== easy)];
+  const way = stops.slice(0, 10).map(addrOf);
+  const url = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(way[way.length - 1]) + (way.length > 1 ? '&waypoints=' + encodeURIComponent(way.slice(0, -1).join('|')) : '');
+  $('tour-list').innerHTML = `<div style="margin:10px 0"><a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir l'itinéraire (${Math.min(10, stops.length)} arrêts)</a>${stops.length > 10 ? ' <span class="sub">Google Maps limite à 10 arrêts : les suivants restent dans la liste.</span>' : ''}</div>` +
+    stops.map((d, i) => `<div class="stop" data-open="${d.id}"><span class="n${i === 0 ? ' easy' : ''}">${i + 1}</span><div><strong>${esc(d.client)}</strong> <span class="tag">${prioOf(d)}</span> <span class="tag">${esc(d.statut)}</span>
+      <div class="what">${i === 0 ? 'Visite facile pour lancer la machine · ' : ''}${esc(d.type || '')} · ${esc(villeOf(d))}${kmOf(d) < 999 ? ' · ' + kmOf(d) + ' km de Marines' : ''}</div>
+      ${d.action ? `<div class="what">${esc(d.action.replace(/^[ABC] · /, ''))}</div>` : ''}${linksHtml(d)}</div>
+      <div class="btns"><button class="btn small primary" data-act="visit" data-id="${d.id}">Compte rendu</button></div></div>`).join('');
+}
+$('tour-towns').addEventListener('change', e => {
+  const t = e.target.dataset.town; if (!t) return;
+  tourTowns = e.target.checked ? [...new Set([...tourTowns, t])] : tourTowns.filter(x => x !== t);
+  localStorage.setItem('d2f-tour', JSON.stringify(tourTowns)); renderTour();
+});
+
+/* ---------- Montage jour par jour (v2) ---------- */
+let dayWeek = 0;
+function renderDays() {
+  const start = weekStart(new Date()); start.setDate(start.getDate() + 7 * dayWeek);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return ymd(d); });
+  const by = Object.fromEntries(days.map(k => [k, []]));
+  state.sessions.forEach(s => { const k = ymd(new Date(s.started_at)); if (by[k]) by[k].push(s); });
+  const tot = (l, c) => l.filter(s => !c || (CATS.some(x => x.key === s.category) ? s.category : 'autre') === c).reduce((a, s) => a + s.active_seconds, 0) / 3600;
+  const max = Math.max(1, ...days.map(k => tot(by[k])));
+  const wkTot = days.reduce((a, k) => a + tot(by[k]), 0);
+  const end = new Date(start); end.setDate(end.getDate() + 6);
+  $('dv-title').textContent = 'Du lundi ' + start.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' au dimanche ' + end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' · ' + fmtH(wkTot) + ' de montage';
+  const NAMES = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'], today = todayStr();
+  $('days').innerHTML = days.map((k, i) => {
+    const l = by[k].sort((a, b) => a.started_at.localeCompare(b.started_at)), t = tot(l);
+    const hm = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="day${k === today ? ' today' : ''}"><div class="dh"><span>${NAMES[i]} ${+k.slice(8)}</span></div><div class="tot">${t ? fmtH(t) : '-'}</div>
+      <div class="stack" style="height:${Math.max(4, t / max * 70)}px">${CATS.map(c => { const h = tot(l, c.key); return h ? `<i style="flex:${h};background:${c.color}" title="${c.name} ${fmtH(h)}"></i>` : ''; }).join('')}</div>
+      ${l.map(s => `<div class="ses"><b>${hm(s.started_at)} à ${hm(s.ended_at || s.started_at)}</b> ${esc(s.project || 'Sans nom')} · ${fmtH(s.active_seconds / 3600)}</div>`).join('')}</div>`;
+  }).join('');
+}
+$('dv-prev').onclick = () => { dayWeek--; renderDays(); };
+$('dv-next').onclick = () => { if (dayWeek < 0) { dayWeek++; renderDays(); } };
+
+/* ---------- Objectifs à 3, 6, 12 mois (v2) ---------- */
+const avgNet3 = () => { const c = monthKey(todayStr()); return [0, -1, -2].map(n => monthStats(addMonths(c, n)).netPaid).reduce((a, b) => a + b, 0) / 3; };
+function goalValue(g) {
+  const from = g.start || '2000-01-01', c = monthKey(todayStr());
+  if (g.metric === 'net') return avgNet3();
+  if (g.metric === 'ca') return cashBetween(from, '2999-12-31');
+  if (g.metric === 'clients') return state.dossiers.filter(d => WON.includes(d.statut) && isProspect(d) && ((d.paye_le || d.cree || '') >= from)).length;
+  if (g.metric === 'rec') return [0, -1, -2].map(n => state.dossiers.filter(d => d.recurrent).reduce((s, d) => s + cashIn(d).filter(x => monthKey(x.day) === addMonths(c, n)).reduce((a, x) => a + x.amt, 0), 0)).reduce((a, b) => a + b, 0) / 3;
+  if (g.metric === 'contacts') { let t = 0; for (let i = 1; i <= 4; i++) { const d = new Date(); d.setDate(d.getDate() - 7 * i); const k = weekKey(d); t += state.dossiers.filter(isProspect).reduce((s, x) => s + (x.cree && weekKey(new Date(x.cree + 'T00:00')) === k && x.statut !== LEAD ? 1 : 0) + relancesOf(x).filter(r => weekKey(new Date(r + 'T00:00')) === k).length, 0); } return t / 4; }
+  if (g.metric === 'hour') { const l = state.dossiers.filter(d => d.statut === 'Payé' && hoursOf(d) > 0); const h = l.reduce((a, d) => a + hoursOf(d), 0); return h ? l.reduce((a, d) => a + valEur(d), 0) / h : 0; }
+  return 0;
+}
+const goalFmt = (g, v) => ['net', 'ca', 'rec'].includes(g.metric) ? eur(v) : g.metric === 'hour' ? Math.round(v) + ' €/h' : (Math.round(v * 10) / 10).toLocaleString('fr-FR');
+const GOAL_UNIT = { net: 'net moyen des 3 derniers mois (mois en cours compris)', ca: 'encaissés depuis le lancement', clients: 'clients signés depuis le lancement', rec: 'de récurrent par mois (moy. 3 mois)', contacts: 'contacts par semaine (moy. 4 sem.)', hour: 'de l\'heure en moyenne' };
+function renderGoals() {
+  const S = state.settings, today = todayStr();
+  const list = [{ id: '_main', label: eur(S.goal) + ' net par mois', date: S.goalDate, metric: 'net', target: +S.goal, main: true }, ...(S.goals || [])].filter(g => g.date).sort((a, b) => a.date.localeCompare(b.date));
+  $('goals-list').innerHTML = list.map(g => {
+    const v = goalValue(g), r = g.target ? Math.min(1, Math.max(0, v / g.target)) : 0;
+    const days = Math.round((new Date(g.date + 'T00:00') - new Date(today + 'T00:00')) / 86400000), months = Math.max(1, days / 30.4);
+    const gap = g.target - v;
+    const pace = gap <= 0 ? '<span class="lvl-good">Atteint.</span>' : days < 0 ? '<span class="lvl-bad">Échéance passée.</span>'
+      : ['net', 'rec', 'hour', 'contacts'].includes(g.metric) ? `Il te faut ${goalFmt(g, gap)} de plus, soit environ ${goalFmt(g, gap / months)} de mieux chaque mois.` : `Il reste ${goalFmt(g, gap)} à faire, soit environ ${goalFmt(g, gap / months)} par mois.`;
+    return `<div class="goal"><div class="top"><span><strong>${esc(g.label)}</strong> <span class="sub">au ${fmtDate(g.date)}${days >= 0 ? ' · dans ' + Math.round(days / 30.4 * 10) / 10 + ' mois' : ''}</span></span><b>${goalFmt(g, v)} <span class="sub">/ ${goalFmt(g, g.target)}</span></b></div>
+      <div class="meter"><span style="width:${r * 100}%"></span></div><div class="sub">${GOAL_UNIT[g.metric] || ''} · ${pace}${g.main ? ' · objectif principal (Réglages)' : ` <button class="btn small" data-gdel="${esc(g.id)}" aria-label="Supprimer l'objectif">✕</button>`}</div></div>`;
+  }).join('');
+}
+const gform = $('goal-form');
+$('goal-when').innerHTML = [['Dans 3 mois', 3], ['Dans 6 mois', 6], ['Dans 12 mois', 12]].map(([l, n]) => `<button type="button" data-m="${n}">${l}</button>`).join('');
+$('goal-when').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const d = new Date(); d.setMonth(d.getMonth() + +b.dataset.m); gform.date.value = ymd(d); });
+gform.addEventListener('submit', e => {
+  e.preventDefault();
+  const g = { id: uuid(), label: gform.label.value.trim(), date: gform.date.value, metric: gform.metric.value, target: +gform.target.value || 0, start: todayStr() };
+  if (!g.label || !g.date) return;
+  state.settings.goals = [...(state.settings.goals || []), g]; gform.reset(); render(); saveSettings();
+});
+$('goals-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-gdel]'); if (!b) return;
+  const prev = state.settings.goals || [], g = prev.find(x => x.id === b.dataset.gdel);
+  state.settings.goals = prev.filter(x => x !== g); render(); saveSettings();
+  showToast('Objectif « ' + g.label + ' » supprimé', () => { state.settings.goals = prev; render(); saveSettings(); });
+});
+
 function renderTodo() {
   const today = todayStr(), S = relSteps();
   const items = state.dossiers.map(d => ({ d, nr: nextRelance(d) })).filter(x => x.nr).sort((a, b) => a.nr.due.localeCompare(b.nr.due));
@@ -2039,7 +2293,7 @@ function renderTodo() {
       : `Relance ${nr.n}/${nr.of} prévue le ${fmtDate(nr.due)}${late > 0 ? ` <span class="late">(+${late} j)</span>` : ''} · dernier contact le ${fmtDate(lastTouch(d))}`;
     const btns = !withBtns ? '' : nr.end
       ? `<button class="btn small" data-act="rel" data-id="${d.id}">Relancer encore</button><button class="btn small danger" data-act="lost" data-id="${d.id}">Classer perdu</button>`
-      : `<button class="btn small" data-act="rel" data-id="${d.id}">✓ Relancé</button>`;
+      : `<button class="btn small primary" data-act="visit" data-id="${d.id}">Compte rendu</button><button class="btn small" data-act="rel" data-id="${d.id}">✓ Relancé</button>`;
     return `<div class="todo-item" data-open="${d.id}"><div><strong>${esc(d.client)}</strong> <span class="tag">${esc(d.statut)}</span><div class="what">${what}</div>${d.action ? `<div class="what">${esc(d.action)}</div>` : ''}${linksHtml(d)}</div><div class="btns">${btns}</div></div>`;
   };
   const sportN = leads.filter(d => SPORT_TYPES.includes(d.type)).length;
@@ -2063,6 +2317,7 @@ async function quickAct(id, act) {
   else if (act === 'recontact') { patch = { recontact_le: todayStr() }; msg = d.client + ' : recontacté'; }
   else if (act === 'finaux') { patch = { checklist: { ...ckOf(d), finaux: todayStr() } }; msg = d.client + ' : fichiers finaux envoyés'; }
   else if (act === 'open') { openForm(d); return; }
+  else if (act === 'visit') { openVisit(d); return; }
   commit(d, patch, msg);
 }
 const stageOf = (d) => CRM_STAGES.find(s => s.statuts.includes(d.statut)) || CRM_STAGES[0];
@@ -2215,6 +2470,11 @@ $('mo-dispo').addEventListener('change', e => {
 $('money-card').addEventListener('click', e => {
   if (e.target.id === 'set-ok') saveSettings();
   if (e.target.id === 'set-open') $('m-settings').click();
+});
+$('admin-list').addEventListener('click', e => {
+  const S = state.settings, done = e.target.closest('[data-urs-done]'), undo = e.target.closest('[data-urs-undo]');
+  if (done) { S.urssaf = { ...(S.urssaf || {}), [done.dataset.ursDone]: { done: true, montant: +$('urs-amt').value || 0, le: todayStr() } }; render(); saveSettings(); showToast('Déclaration Urssaf notée', null); }
+  if (undo) { const prev = { ...(S.urssaf || {}) }; delete S.urssaf[undo.dataset.ursUndo]; render(); saveSettings(); showToast('Déclaration remise à faire', () => { S.urssaf = prev; render(); saveSettings(); }); }
 });
 $('admin-list').addEventListener('change', e => { if (e.target.id === 'adm-pa') { state.settings.paOk = e.target.checked; saveSettings(); } });
 $('week-strip').addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) { showTab(t.dataset.go); window.scrollTo({ top: 0 }); } });
